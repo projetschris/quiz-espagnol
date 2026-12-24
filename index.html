@@ -193,7 +193,19 @@ async function boot(){
     if (r.error){ S.offline = true; if (cached && cached.user.id === S.user.id) S.role = cached.role || "user"; }
     else S.role = (r.data && r.data.role) || "user";
   } else if (netFail && cached){ S.user = cached.user; S.role = cached.role || "user"; S.offline = true; }
-  if (S.user && !S.offline) await flushPending();
+  /* 5 appareils au maximum par compte : au-delà, cette connexion est refusée */
+  if (S.user && !S.offline){
+    let d;
+    try{ d = await wt(sb.rpc("my_device")); }catch(e){ d = { error:e }; }
+    if (d.data === "full"){
+      S.user = null; S.role = "user"; lsDel(K.cache);
+      try{ await sb.auth.signOut({ scope:"local" }); }catch(e){}
+      S.ready = true;
+      try{ history.replaceState(null, "", location.pathname); }catch(e){}
+      return screenLogin("5 appareils sont déjà connectés avec ce compte, c'est le maximum. Déconnectez-vous sur l'un d'eux, ou demandez à l'administrateur de débloquer votre compte.");
+    }
+    await flushPending();
+  }
   S.ready = true;
   if (!S.user && !sb){
     showHome(false);
@@ -326,7 +338,7 @@ function screenRequest(email, chId, note){
       $("rok").onclick = () => screenLogin("", email); return;
     }
     if (c === "bad_challenge") return screenRequest(email, null, "Réponse incorrecte à la question de contrôle. Une nouvelle question vous est posée.");
-    const msgs = { member:"Cette adresse est déjà inscrite : retournez à la connexion pour recevoir un lien.", exists:"Une demande est déjà en cours pour cette adresse.", rejected:"La demande d'accès pour cette adresse n'a pas été retenue.", full:"Les demandes sont temporairement fermées. Réessayez dans quelques jours.", invalid_email:"Adresse email invalide.", invalid:"Vérifiez vos réponses." };
+    const msgs = { ip_limit:"Le maximum de 5 demandes est déjà atteint depuis cette connexion internet.", member:"Cette adresse est déjà inscrite : retournez à la connexion pour recevoir un lien.", exists:"Une demande est déjà en cours pour cette adresse.", rejected:"La demande d'accès pour cette adresse n'a pas été retenue.", full:"Les demandes sont temporairement fermées. Réessayez dans quelques jours.", invalid_email:"Adresse email invalide.", invalid:"Vérifiez vos réponses." };
     rm.className = "msg small bad"; rm.textContent = msgs[c] || "Demande impossible pour le moment."; $("rsend").disabled = false;
   };
 }
@@ -513,10 +525,11 @@ async function screenAdmin(){
   if (S.role !== "admin") return nav("");
   root.innerHTML = '<p class="muted small center">Chargement…</p>';
   const n = ++VIEW;
-  const [vr, ur, rq] = await Promise.all([
+  const [vr, ur, rq, dv] = await Promise.all([
     sb.from("verbs").select("id,fr,es,active,difficulty").order("id").range(0, 999),
-    sb.from("profiles").select("email,role,created_at").order("created_at"),
-    sb.from("access_requests").select("id,email,source,source_detail,in_paraguay,created_at,tech").eq("status", "pending").order("created_at")
+    sb.from("profiles").select("user_id,email,role,created_at").order("created_at"),
+    sb.from("access_requests").select("id,email,source,source_detail,in_paraguay,created_at,tech").eq("status", "pending").order("created_at"),
+    sb.rpc("admin_devices")
   ]);
   if (n !== VIEW) return;
   AR = rq.error ? [] : (rq.data || []);
@@ -527,13 +540,20 @@ async function screenAdmin(){
   h += '<h2>Ajouter un verbe</h2><div class="row" style="justify-content:flex-start"><input type="text" id="nf" placeholder="Français (ex. conduire)" style="flex:1;min-width:150px"><input type="text" id="ne" placeholder="Espagnol (variantes séparées par /)" style="flex:1;min-width:150px"><select id="nd" aria-label="Niveau"><option value="1">Facile</option><option value="2">Difficile</option></select><button class="primary small" id="na">Ajouter</button></div>';
   h += '<h2>Importer en lot</h2><textarea id="imp" rows="4" placeholder="Une ligne par verbe : français|espagnol1/espagnol2|niveau (facile ou difficile, facultatif)"></textarea><p style="margin:6px 0 0"><button class="small" id="imb">Importer</button> <span class="muted small">Les verbes déjà présents (même texte français) sont ignorés.</span></p>';
   h += '<h2>Verbes ('+AV.length+')</h2><input type="text" id="fl" placeholder="Rechercher…" style="width:100%;margin-bottom:6px"><div id="vl"></div>';
+  const DN = {}; if (dv && !dv.error) (dv.data || []).forEach(x => { DN[x.user_id] = x.n; });
   h += '<h2>Utilisateurs</h2>';
   if (ur.error) h += '<p class="muted small">Liste indisponible.</p>';
   else {
-    h += '<div style="border-top:1px solid var(--border)">'+(ur.data || []).map(u => '<div class="vrow"><span class="t">'+esc(u.email)+'</span><span class="muted small">'+esc(u.role === "admin" ? "administrateur" : "utilisateur")+'</span></div>').join("")+'</div>';
+    h += '<div style="border-top:1px solid var(--border)">'+(ur.data || []).map(u => '<div class="vrow" style="flex-wrap:wrap"><span class="t" style="flex-basis:170px">'+esc(u.email)+'</span><span class="muted small">'+esc(u.role === "admin" ? "administrateur" : "utilisateur")+(u.user_id in DN ? ' · <span data-n>'+DN[u.user_id]+'</span>'+(u.role === "admin" ? ' appareil'+(DN[u.user_id] > 1 ? 's' : '') : ' / 5 appareils') : '')+'</span>'+(u.role !== "admin" && DN[u.user_id] ? '<button class="small" data-free="'+esc(u.user_id)+'">Débloquer</button>' : '')+'</div>').join("")+'</div>';
     h += '<p class="muted small">Les nouveaux utilisateurs arrivent par les demandes d\'accès ci-dessus. Invitation manuelle possible : tableau de bord Supabase, Authentication, Users.</p>';
   }
   root.innerHTML = h;
+  root.querySelectorAll("[data-free]").forEach(b => { b.onclick = async () => {
+    b.disabled = true;
+    let r; try{ r = await wt(sb.rpc("admin_free_devices", { p_user:b.dataset.free }), 8000); }catch(e){ r = { error:e }; }
+    if (r.error || r.data !== true){ b.disabled = false; b.textContent = "Échec, réessayer"; return; }
+    b.closest(".vrow").querySelector("[data-n]").textContent = "0"; b.textContent = "Débloqué";
+  }; });
   bindReqRows();
   $("bk").onclick = () => nav("");
   $("na").onclick = adminAdd;
