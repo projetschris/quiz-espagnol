@@ -2,6 +2,12 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<script>
+/* Liens reçus par email ou Telegram (connexion, invitation, demandes) : transmis à l'accueil du site,
+   qui gère la connexion et l'administration. */
+window.TRANSFERT = location.hash === "#demandes" || /[#&](access_token|error|error_description)=/.test(location.hash);
+if (window.TRANSFERT) location.replace("../" + location.hash);
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Quiz verbes espagnol (Paraguay)</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2030%2020'%3E%3Crect%20width='30'%20height='7'%20fill='%23D52B1E'/%3E%3Crect%20y='7'%20width='30'%20height='6'%20fill='%23FFFFFF'/%3E%3Crect%20y='13'%20width='30'%20height='7'%20fill='%230038A8'/%3E%3Ccircle%20cx='15'%20cy='10'%20r='3.2'%20fill='none'%20stroke='%232E7D32'%20stroke-width='1'/%3E%3Ccircle%20cx='15'%20cy='10'%20r='1'%20fill='%23F2C200'/%3E%3C/svg%3E">
@@ -30,7 +36,6 @@ button:hover{border-color:var(--accent)}
 button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 button.small{padding:4px 10px;font-size:13px}
 input[type=text],input[type=email],textarea{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
-textarea{width:100%;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
 .center{text-align:center}.muted{color:var(--muted)}.small{font-size:13px}
 .good{color:var(--ok-tx)}.bad{color:var(--ko-tx)}
 h1{font-size:18px;font-weight:600;margin:0 0 8px}
@@ -46,28 +51,16 @@ h2{font-size:15px;font-weight:600;margin:18px 0 8px}
 .sec.s-ok{border-color:var(--ok-tx)}.sec.s-acc{border-color:var(--acc-tx)}.sec.s-pro{border-color:var(--pro-tx)}.sec.s-info{border-color:var(--accent)}
 .sechead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;gap:8px}
 .sechead b{font-size:15px;font-weight:600}
-.grid{display:grid;gap:10px}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}
-@media (max-width:460px){.g3{grid-template-columns:1fr}}
-.stat{border-radius:10px;padding:12px 14px}
-.stat .l{font-size:13px}.stat .v{font-size:26px;font-weight:600;line-height:1.3}.stat .n{font-size:12px}
 .t-ok{background:var(--ok-bg);color:var(--ok-tx)}.t-warn{background:var(--warn-bg);color:var(--warn-tx)}
 .t-ko{background:var(--ko-bg);color:var(--ko-tx)}.t-acc{background:var(--acc-bg);color:var(--acc-tx)}.t-pro{background:var(--pro-bg);color:var(--pro-tx)}
 .err{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
 .badge{font-size:12px;padding:3px 10px;border-radius:8px;white-space:nowrap}
 .banner{border-radius:10px;padding:10px 14px;margin:0 0 14px;font-size:13px}
 .msg{min-height:18px;font-size:13px;margin:8px 0 0}
-.userbar{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:14px}
-.menu{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
 table.cmp{width:100%;border-collapse:collapse;font-size:14px}
 table.cmp th,table.cmp td{padding:6px 4px;border-bottom:1px solid var(--border);text-align:right}
 table.cmp th:first-child,table.cmp td:first-child{text-align:left}
 table.cmp th{font-size:12px;font-weight:600;color:var(--muted)}
-.vrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px}
-.vrow .id{color:var(--muted);width:34px;flex:none;font-size:12px}
-.vrow .t{flex:1;min-width:0}
-.off{opacity:.5}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
 
 .b1{background:var(--rb);color:#fff}.b2{color:var(--rf)}.b3{color:var(--gf)}.b4{background:var(--gb);color:#fff}
 .glob{border:1px solid var(--border);border-radius:12px;padding:14px 16px;text-align:center;margin-bottom:12px}
@@ -80,7 +73,6 @@ table.cmp th{font-size:12px;font-weight:600;color:var(--muted)}
 .col .big{padding:10px 12px;text-align:center}.col .big .v{font-size:30px;font-weight:700;line-height:1.2}.col .big .l{font-size:12px}
 .col .big.b1 .l,.col .big.b4 .l{color:#ffffffd9}.col .big.b2 .l,.col .big.b3 .l{color:var(--muted)}
 .col .ln{display:flex;justify-content:space-between;padding:7px 12px;font-size:13px;border-top:1px solid var(--border)}.col .ln span:last-child{color:var(--muted)}
-.stat.b1 .n,.stat.b4 .n{color:#ffffffd9}
 .inp{display:block;width:100%;border:2px solid var(--border);border-radius:8px;padding:9px 12px;font-size:17px;background:var(--bg)}
 .inp.ko{border-color:var(--rf);color:var(--rf)}.inp.ok{border-color:var(--gf);color:var(--gf)}
 .fb{border-radius:10px;padding:12px 14px;margin:12px 0;font-size:15px}.fb.ko{background:var(--rsoft)}.fb.ok{background:var(--gsoft)}
@@ -174,7 +166,6 @@ function ago(ts){
 function isNetErr(e){ return !!e && (e.name === "AuthRetryableFetchError" || e.status === 0 || /fetch|network|load failed/i.test(e.message || "")); }
 
 /* ===== État ===== */
-const HASH_ERR = (() => { try{ const h = new URLSearchParams(location.hash.replace(/^#/, "")); return !!(h.get("error_description") || h.get("error")); }catch(e){ return false; } })();
 const S = { user:null, role:"user", verbs:[], WQ:{ fr_es:{}, es_fr:{} }, W:{}, quiz:"fr_es", offline:false, pending:[], lastSync:0 };
 function setQuiz(q){ S.quiz = q; S.W = S.WQ[q]; }
 (() => {
@@ -185,9 +176,8 @@ function setQuiz(q){ S.quiz = q; S.W = S.WQ[q]; }
   lsSet(K.quiz, q); S.quiz = q; S.W = S.WQ[q];
 })();
 const O = (() => { const o = lsGet(K.opts) || {}; return { mode:MODES.some(m => m[0] === o.mode) ? o.mode : "mixte", level:LEVELS.some(m => m[0] === o.level) ? o.level : "tous" }; })();
-let sb = null, HASH_ERR_SHOWN = false;
-const GO_REQ = location.hash === "#demandes";
-if (window.supabase && SUPABASE_URL && SUPABASE_KEY){
+let sb = null;
+if (!window.TRANSFERT && window.supabase && SUPABASE_URL && SUPABASE_KEY){
   try{ sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } }); }catch(e){ sb = null; }
 }
 function saveCache(){ lsSet(K.cache, { user:S.user, role:S.role, verbs:S.verbs, WQ:S.WQ, lastSync:S.lastSync }); }
@@ -260,16 +250,7 @@ async function loadAll(){
   saveCache();
   return true;
 }
-async function reloadVerbs(){
-  const r = await sb.from("verbs").select("id,fr,es,difficulty").eq("active", true).order("id").range(0, 999);
-  if (!r.error){ S.verbs = r.data || []; saveCache(); }
-}
-
-/* ===== Démarrage et connexion ===== */
-function readHashError(){
-  if (HASH_ERR){ try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} }
-  return HASH_ERR;
-}
+/* ===== Démarrage ===== */
 function screenMsg(title, html){ root.innerHTML = '<div class="center" style="padding:2rem 0"><h1>'+esc(title)+'</h1><div class="muted small">'+html+'</div></div>'; }
 function screenSetup(){
   screenMsg("Configuration à terminer", "Renseignez <b>SUPABASE_URL</b> et <b>SUPABASE_KEY</b> (clé « publishable ») au début du script de ce fichier, puis rechargez la page.");
@@ -284,110 +265,24 @@ async function boot(){
     if (cacheOK){ useCache(cache); S.offline = true; return home(); }
     return screenMsg("Connexion impossible", "Le service de connexion n'a pas pu être chargé. Vérifiez votre connexion internet puis rechargez la page.");
   }
-  const hashErr = readHashError();
-  HASH_ERR_SHOWN = hashErr;
   let session = null, netFail = false;
   try{
     const r = await sb.auth.getSession();
     session = (r.data && r.data.session) || null;
-    if (!session && r.error) netFail = true;
+    if (!session && r.error) netFail = isNetErr(r.error);
   }catch(e){ netFail = true; }
   if (session){
     S.user = { id:session.user.id, email:session.user.email };
     await loadAll();
-    if (GO_REQ && S.role === "admin" && !S.offline){ try{ history.replaceState(null, "", location.pathname + location.search); }catch(e){} return screenAdmin(); }
     return home();
   }
   if (netFail && cacheOK){ useCache(cache); S.offline = true; return home(); }
-  S.user = null;
-  screenLogin(hashErr && !session ? "Ce lien n'est plus valide (expiré ou déjà utilisé). Demandez-en un nouveau." : "");
+  if (netFail) return screenMsg("Connexion impossible", "Vérifiez votre connexion internet puis rechargez la page.");
+  toSite();
 }
-let cooldownT = null;
-const SOURCES = [["facebook","Facebook"],["reseau","Autre réseau social (Instagram, Reddit, TikTok, YouTube…)"],["recherche","Recherche sur internet"],["ami","Ami, famille (bouche à oreille)"],["cours","Cours ou professeur"],["groupe","Groupe ou forum"],["autre","Autre"]];
-const CHALLENGES = [{id:1,q:"Comment dit-on « manger » en espagnol ?"},{id:2,q:"Comment dit-on « boire » en espagnol ?"},{id:3,q:"Comment dit-on « parler » en espagnol ?"},{id:4,q:"Combien font 3 + 4 ?"},{id:5,q:"Comment dit-on « vivre » en espagnol ?"},{id:6,q:"Combien font 5 + 4 ?"}];
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-function srcLabel(code){ const f = SOURCES.find(x => x[0] === code); return f ? f[1] : code; }
-function screenLogin(note, prefill){
-  clearInterval(cooldownT);
-  root.innerHTML =
-    '<div style="padding:1rem 0"><h1 class="center">Verbes espagnol (Paraguay)</h1>'+
-    '<p class="center muted small" style="margin:0 0 20px">Connexion par lien envoyé par email. Pas encore de compte ? Saisissez votre adresse : vous pourrez demander un accès.</p>'+
-    (note ? '<p class="center small bad">'+esc(note)+'</p>' : '')+
-    '<div class="row"><input type="email" id="em" placeholder="votre@email.com" autocomplete="email" style="width:260px" value="'+esc(prefill || "")+'"><button class="primary" id="snd">Recevoir un lien</button></div>'+
-    '<p id="lm" class="msg center small"></p>'+
-    '<p class="muted small center" style="margin-top:16px">Si le lien ne vous connecte pas, copiez-le dans la barre d\'adresse de votre navigateur habituel.</p></div>';
-  const send = async () => {
-    const email = $("em").value.trim(), lm = $("lm"), btn = $("snd");
-    if (!EMAIL_RE.test(email)){ lm.className = "msg center small bad"; lm.textContent = "Saisissez une adresse email valide."; return; }
-    btn.disabled = true; lm.className = "msg center small muted"; lm.textContent = "Vérification…";
-    let st = null, stErr = null;
-    try{ const q = await wt(sb.rpc("email_status", { p_email:email }), 8000); if (q.error) stErr = q.error; else st = q.data; }
-    catch(e){ stErr = e; }
-    if (stErr && (isNetErr(stErr) || (stErr.name === "Timeout"))){ lm.className = "msg center small bad"; lm.textContent = "Connexion impossible : vérifiez votre réseau (ou le projet Supabase est peut-être en pause)."; btn.disabled = false; return; }
-    if (st === "unknown"){ return screenRequest(email); }
-    if (st === "pending"){ lm.className = "msg center small good"; lm.textContent = "Une demande d'accès est déjà en cours pour cette adresse. Vous recevrez un lien d'activation dès son approbation."; btn.disabled = false; return; }
-    if (st === "rejected"){ lm.className = "msg center small bad"; lm.textContent = "La demande d'accès pour cette adresse n'a pas été retenue."; btn.disabled = false; return; }
-    lm.textContent = "Envoi…";
-    let res;
-    try{ res = await sb.auth.signInWithOtp({ email:email, options:{ shouldCreateUser:false, emailRedirectTo:location.origin + location.pathname } }); }
-    catch(e){ res = { error:e }; }
-    if (res.error && isNetErr(res.error)){ lm.className = "msg center small bad"; lm.textContent = "Connexion impossible : vérifiez votre réseau (ou le projet Supabase est peut-être en pause)."; btn.disabled = false; return; }
-    if (res.error && res.error.status === 429){ lm.className = "msg center small bad"; lm.textContent = "Patientez une minute avant de redemander un lien."; }
-    else { lm.className = "msg center small good"; lm.textContent = "Un lien de connexion vient d'être envoyé à cette adresse. Ouvrez-le sur cet appareil."; }
-    let left = 60; btn.textContent = "Renvoyer (" + left + " s)";
-    cooldownT = setInterval(() => { left--; if (left <= 0){ clearInterval(cooldownT); btn.disabled = false; btn.textContent = "Recevoir un lien"; } else btn.textContent = "Renvoyer (" + left + " s)"; }, 1000);
-  };
-  $("snd").onclick = send;
-  $("em").onkeydown = e => { if (e.key === "Enter") send(); };
-}
-function screenRequest(email, chId, note){
-  const ch = CHALLENGES.find(c => c.id === chId) || CHALLENGES[Math.floor(Math.random() * CHALLENGES.length)];
-  root.innerHTML =
-    '<div style="padding:1rem 0"><h1 class="center">Demande d\'accès</h1>'+
-    '<p class="center small" style="margin:0 0 6px">Cette adresse n\'est pas encore inscrite : <b>'+esc(email)+'</b></p>'+
-    '<p class="center muted small" style="margin:0 0 16px">Répondez à ces questions : la demande sera examinée et un lien d\'activation vous sera envoyé.</p>'+
-    (note ? '<p class="center small bad">'+esc(note)+'</p>' : '')+
-    '<div style="max-width:340px;margin:0 auto;text-align:left">'+
-    '<label class="small" for="rs">Comment avez-vous connu ce script ?</label><br>'+
-    '<select id="rs" style="width:100%;margin:4px 0 8px;font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px"><option value="">Choisir…</option>'+SOURCES.map(x => '<option value="'+x[0]+'">'+esc(x[1])+'</option>').join("")+'</select>'+
-    '<input type="text" id="rd" maxlength="200" placeholder="Précisez (facultatif)" style="width:100%;margin:0 0 10px;display:none">'+
-    '<div class="small" style="margin:0 0 4px">Êtes-vous basé au Paraguay ?</div>'+
-    '<label class="small" style="margin-right:16px"><input type="radio" name="rp" value="1"> Oui</label><label class="small"><input type="radio" name="rp" value="0"> Non</label>'+
-    '<div class="small" style="margin:12px 0 4px">Question de contrôle : '+esc(ch.q)+'</div>'+
-    '<input type="text" id="rc" autocomplete="off" style="width:100%" aria-label="Réponse à la question de contrôle">'+
-    '<input type="text" id="rt" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">'+
-    '<p class="muted small" style="margin:12px 0">Votre adresse et vos réponses sont conservées uniquement pour traiter votre demande (30 jours au plus si elle n\'aboutit pas).</p>'+
-    '<div class="row" style="justify-content:flex-start"><button class="primary" id="rsend">Envoyer la demande</button><button class="small" id="rback">Retour</button></div>'+
-    '<p id="rm" class="msg small"></p></div></div>';
-  $("rs").onchange = () => { $("rd").style.display = $("rs").value === "autre" ? "block" : "none"; };
-  $("rback").onclick = () => screenLogin("", email);
-  $("rsend").onclick = async () => {
-    const rm = $("rm"), src = $("rs").value, pr = document.querySelector('input[name="rp"]:checked');
-    if (!src || !pr || !$("rc").value.trim()){ rm.className = "msg small bad"; rm.textContent = "Répondez à toutes les questions."; return; }
-    $("rsend").disabled = true; rm.className = "msg small muted"; rm.textContent = "Envoi…";
-    let r;
-    try{ r = await wt(sb.rpc("request_access", { p_email:email, p_source:src, p_detail:$("rd").value, p_paraguay:pr.value === "1", p_challenge:ch.id, p_answer:$("rc").value, p_trap:$("rt").value }), 10000); }
-    catch(e){ r = { error:e }; }
-    if (r.error){ rm.className = "msg small bad"; rm.textContent = "Envoi impossible : vérifiez votre réseau, puis réessayez."; $("rsend").disabled = false; return; }
-    const c = r.data;
-    if (c === "ok"){
-      root.innerHTML = '<div class="center" style="padding:2rem 0"><h1>Demande enregistrée</h1><div class="small" style="max-width:360px;margin:0 auto">'+
-        'Votre demande d\'inscription a bien été prise en compte. Vous recevrez un lien d\'activation dans les prochaines heures (pensez à vérifier vos courriers indésirables).<br><br>'+
-        '<span class="muted">Le lien est valable 24 h. S\'il a expiré, saisissez à nouveau votre adresse sur la page de connexion : un nouveau lien vous sera envoyé.</span></div>'+
-        '<p><button class="small" id="rok">Retour à la connexion</button></p></div>';
-      $("rok").onclick = () => screenLogin("", email); return;
-    }
-    if (c === "bad_challenge") return screenRequest(email, null, "Réponse incorrecte à la question de contrôle. Une nouvelle question vous est posée.");
-    const msgs = { member:"Cette adresse est déjà inscrite : retournez à la connexion pour recevoir un lien.", exists:"Une demande est déjà en cours pour cette adresse.", rejected:"La demande d'accès pour cette adresse n'a pas été retenue.", full:"Les demandes sont temporairement fermées. Réessayez dans quelques jours.", invalid_email:"Adresse email invalide.", invalid:"Vérifiez vos réponses." };
-    rm.className = "msg small bad"; rm.textContent = msgs[c] || "Demande impossible pour le moment."; $("rsend").disabled = false;
-  };
-}
-async function doSignOut(){
-  try{ await sb.auth.signOut({ scope:"local" }); }catch(e){}
-  lsDel(K.cache); S.user = null; S.pending = []; S.WQ = { fr_es:{}, es_fr:{} }; setQuiz(S.quiz); S.verbs = []; S.role = "user";
-  screenLogin("");
-}
-if (sb){ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.user){ S.user = null; setTimeout(() => screenLogin(""), 0); } }); }
+/* La connexion se fait sur l'accueil du site */
+function toSite(){ S.user = null; clearInterval(timer); fbOff(); location.replace("../"); }
+if (sb){ sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.user) toSite(); }); }
 
 /* ===== Import d'une ancienne progression (V1 / V2) ===== */
 function legacyDecode(s){
@@ -442,14 +337,6 @@ async function importLegacy(code){
 }
 
 /* ===== Accueil ===== */
-async function refreshReqBadge(){
-  try{
-    const r = await wt(sb.from("access_requests").select("id").eq("status", "pending"), 6000);
-    const box = $("rqb"); if (!box || r.error) return;
-    const n = (r.data || []).length;
-    if (n > 0){ box.innerHTML = '<div class="banner t-acc"><b>'+n+' demande'+(n > 1 ? "s" : "")+' d\'accès en attente</b> <button class="small" id="rqo">Voir</button></div>'; $("rqo").onclick = () => screenAdmin(); }
-  }catch(e){}
-}
 const COFFEE_OK = () => !!COFFEE_ID && /^[A-Za-z0-9_.-]+$/.test(COFFEE_ID);
 function siteUrl(){ try{ return new URL("../", location.href).href; }catch(e){ return location.href; } }
 function loveBox(){
@@ -475,8 +362,7 @@ function poolOf(level){ return S.verbs.map((v, i) => i).filter(i => { const d = 
 function home(){
   clearInterval(timer); fbOff();
   const nv = S.verbs.length, qi = qInfo();
-  let h = '<div class="userbar"><span>'+esc(S.user.email || "")+(S.role === "admin" ? " · administrateur" : "")+'</span><button class="small" id="so">Se déconnecter</button></div>';
-  h += '<h1 class="center">Verbes à l\'infinitif, espagnol du Paraguay</h1>';
+  let h = '<h1 class="center">Verbes à l\'infinitif, espagnol du Paraguay</h1>';
   h += '<p class="center small" style="margin:0 0 4px"><b>'+qi.label+'</b></p>';
   h += '<p class="center muted small" id="inf" style="margin:0 0 16px"></p>';
   if (S.offline){
@@ -499,12 +385,9 @@ function home(){
     h += '<div class="optgrp"><div class="optl">Niveau</div><div class="seg" id="sg-level">'+LEVELS.map(m => '<button data-v="'+m[0]+'">'+m[1]+'</button>').join("")+'</div></div>';
     h += '<div class="center" style="margin:14px 0 4px"><button class="primary" id="go">Démarrer</button></div>';
   }
-  if (S.role === "admin" && !S.offline) h += '<div id="rqb"></div>';
-  h += '<div class="menu"><button id="st">Statistiques</button>'+(S.role === "admin" ? '<button id="ad">Administration</button>' : '')+'</div>';
   h += loveBox();
   if (!S.offline && S.lastSync) h += '<p class="center muted small" style="margin-top:14px">Dernière synchronisation : '+ago(S.lastSync)+'</p>';
   root.innerHTML = h; bindLove();
-  $("so").onclick = doSignOut;
   const refresh = () => {
     if (!$("go")) return;
     ["mode", "level"].forEach(k => { $("sg-"+k).querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === O[k])); });
@@ -518,9 +401,6 @@ function home(){
     $("go").onclick = start; refresh();
   }
   if ($("rt")) $("rt").onclick = () => { screenMsg("Synchronisation…", ""); boot(); };
-  $("st").onclick = screenStats;
-  if ($("ad")) $("ad").onclick = () => screenAdmin();
-  if ($("rqb")) refreshReqBadge();
   if ($("lgi")){
     $("lgi").onclick = async () => {
       const m = $("lgm"); m.className = "msg muted"; m.textContent = "Import…";
@@ -717,263 +597,12 @@ async function loadComparison(sum){
   el.innerHTML = h + '</p>';
 }
 
-/* ===== Statistiques ===== */
-const tzName = () => { try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; }catch(e){ return "UTC"; } };
-function dkey(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
-function axisDays(n){ const t = new Date(), out = []; for (let i = n - 1; i >= 0; i--) out.push(dkey(new Date(t.getFullYear(), t.getMonth(), t.getDate() - i))); return out; }
-const CH = { W:640, pl:36, pr:12, pt:10 };
-function axisLabels(ax, Ht){
-  const f = k => k.slice(8)+"/"+k.slice(5, 7), n = ax.length, step = (CH.W - CH.pl - CH.pr) / n;
-  const pos = i => CH.pl + (i + 0.5) * step; let g = "";
-  const picks = n <= 8 ? ax.map((k, i) => i) : [0, Math.round((n - 1) / 3), Math.round(2 * (n - 1) / 3), n - 1];
-  picks.forEach(i => { g += '<text x="'+pos(i).toFixed(1)+'" y="'+(Ht - 6)+'" text-anchor="middle" font-size="11" style="fill:var(--muted)">'+f(ax[i])+'</text>'; });
-  return g;
-}
-function chartLines(ax, series, label){
-  const Ht = 190, pb = 26, n = ax.length, step = (CH.W - CH.pl - CH.pr) / n;
-  const x = i => CH.pl + (i + 0.5) * step, y = v => CH.pt + (1 - v) * (Ht - CH.pt - pb);
-  let g = "";
-  [0, .25, .5, .75, 1].forEach(t => { g += '<line x1="'+CH.pl+'" x2="'+(CH.W-CH.pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" style="stroke:var(--border)" stroke-width="1"/><text x="'+(CH.pl-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11" style="fill:var(--muted)">'+Math.round(t*100)+'</text>'; });
-  let any = false;
-  series.forEach(se => {
-    const pts = []; ax.forEach((k, i) => { const v = se.vals[k]; if (v != null) pts.push([x(i), y(v)]); });
-    if (!pts.length) return; any = true;
-    if (pts.length > 1) g += '<polyline fill="none" style="stroke:'+se.c+'" stroke-width="2" points="'+pts.map(p => p[0].toFixed(1)+","+p[1].toFixed(1)).join(" ")+'"/>';
-    pts.forEach(p => { g += '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" style="fill:'+se.c+'"/>'; });
-  });
-  if (!any) return '<p class="muted small">Aucun quiz sur cette période.</p>';
-  return '<svg viewBox="0 0 '+CH.W+' '+Ht+'" style="width:100%;height:auto" role="img" aria-label="'+esc(label)+'">'+g+axisLabels(ax, Ht)+'</svg>'+
-    '<div class="legend">'+series.map(s => '<span><i style="background:'+s.c+'"></i>'+s.name+'</span>').join("")+'</div>';
-}
-function chartBars(ax, vals, label){
-  const Ht = 120, pb = 26, n = ax.length, step = (CH.W - CH.pl - CH.pr) / n;
-  const max = Math.max(1, ...ax.map(k => vals[k] || 0)), top = max <= 4 ? max : Math.ceil(max / 2) * 2;
-  const y = v => CH.pt + (1 - v / top) * (Ht - CH.pt - pb);
-  let g = '';
-  [0, top].forEach(t => { g += '<line x1="'+CH.pl+'" x2="'+(CH.W-CH.pr)+'" y1="'+y(t)+'" y2="'+y(t)+'" style="stroke:var(--border)" stroke-width="1"/><text x="'+(CH.pl-6)+'" y="'+(y(t)+4)+'" text-anchor="end" font-size="11" style="fill:var(--muted)">'+t+'</text>'; });
-  const bw = Math.max(2, Math.min(24, step * 0.6));
-  ax.forEach((k, i) => { const v = vals[k] || 0; if (v) g += '<rect x="'+(CH.pl + (i + 0.5) * step - bw / 2).toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(y(0) - y(v)).toFixed(1)+'" rx="2" style="fill:var(--accent)"/>'; });
-  return '<svg viewBox="0 0 '+CH.W+' '+Ht+'" style="width:100%;height:auto" role="img" aria-label="'+esc(label)+'">'+g+axisLabels(ax, Ht)+'</svg>';
-}
-function verbOf(id){ return S.verbs.find(x => x.id === id); }
-function vLabel(id, fr, quiz){
-  const v = verbOf(id);
-  if (!v) return '<b>'+esc(fr)+'</b>';
-  return quiz === "es_fr" ? '<b>'+esc(v.es.join(" / "))+'</b> → '+esc(v.fr) : '<b>'+esc(v.fr)+'</b> → '+esc(v.es[0]);
-}
-const ST = { days:7, quiz:null, daily:[], all:null, qd:{} };
-async function screenStats(){
-  if (S.offline){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center muted small">Les statistiques ne sont pas disponibles hors ligne.</p>'; $("bk").onclick = home; return; }
-  root.innerHTML = '<p class="muted small center">Chargement des statistiques…</p>';
-  let a, b;
-  try{ [a, b] = await Promise.all([ sb.rpc("my_daily", { p_days:90, p_tz:tzName() }), sb.rpc("my_stats", {}) ]); }catch(err){ a = { error:err }; }
-  if (!a || a.error || !b || b.error){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center bad small">Statistiques indisponibles pour le moment (réseau ou projet en pause).</p>'; $("bk").onclick = home; return; }
-  ST.daily = a.data || []; ST.all = b.data || {}; ST.qd = {}; ST.quiz = S.quiz;
-  renderStats();
-}
-function renderStats(){
-  const ax = axisDays(ST.days), inAx = {}; ax.forEach(k => { inAx[k] = true; });
-  const D = ST.daily.filter(r => inAx[r.day]);
-  const byDay = {}, vol = {};
-  D.forEach(r => { const o = byDay[r.day] || (byDay[r.day] = { q:0, c:0 }); o.q += r.n_questions; o.c += r.n_correct; vol[r.day] = (vol[r.day] || 0) + r.n_sessions; });
-  const gl = {}; Object.keys(byDay).forEach(k => { gl[k] = byDay[k].q ? byDay[k].c / byDay[k].q : null; });
-  const nS = D.reduce((s, r) => s + r.n_sessions, 0), nQ = D.reduce((s, r) => s + r.n_questions, 0), nC = D.reduce((s, r) => s + r.n_correct, 0);
-  let h = '<p><button class="small" id="bk">← Accueil</button></p><h1>Statistiques</h1>';
-  h += '<div class="seg" id="sg-days" style="margin-bottom:10px">'+[7, 30, 90].map(d => '<button data-v="'+d+'"'+(d === ST.days ? ' class="on"' : '')+'>'+d+' jours</button>').join("")+'</div>';
-  h += '<h2>Activité globale</h2><div class="grid g2" style="margin-bottom:6px">'+
-       '<div class="stat t-acc"><div class="l">Quiz joués ('+ST.days+' jours)</div><div class="v">'+nS+'</div><div class="n">au total : '+(ST.all.n_sessions || 0)+'</div></div>'+
-       '<div class="stat '+band(frac(nC, nQ))+'"><div class="l">Bonnes réponses ('+ST.days+' jours)</div><div class="v">'+pct(frac(nC, nQ))+'</div><div class="n">'+nC+' / '+nQ+'</div></div></div>';
-  h += '<h2>Résultat global par jour</h2>'+chartLines(ax, [{ c:"var(--accent)", name:"Bonnes réponses (tous les quiz)", vals:gl }], "Pourcentage de bonnes réponses par jour");
-  h += '<h2>Quiz joués par jour</h2>'+chartBars(ax, vol, "Nombre de quiz par jour");
-  h += '<h2>Détail par quiz</h2><div class="seg" id="sg-quiz" style="margin-bottom:10px">'+Object.keys(QUIZZES).map(k => '<button data-v="'+k+'"'+(k === ST.quiz ? ' class="on"' : '')+'>'+QUIZZES[k].label+'</button>').join("")+'</div><div id="qs"></div>';
-  root.innerHTML = h;
-  $("bk").onclick = home;
-  $("sg-days").querySelectorAll("button").forEach(b => { b.onclick = () => { ST.days = +b.dataset.v; renderStats(); }; });
-  $("sg-quiz").querySelectorAll("button").forEach(b => { b.onclick = () => { ST.quiz = b.dataset.v; renderStats(); }; });
-  renderQuizStats(ax, D);
-}
-async function renderQuizStats(ax, D){
-  const box = $("qs"), q = ST.quiz; if (!box) return;
-  let d = ST.qd[q];
-  if (!d){
-    box.innerHTML = '<p class="muted small">Chargement…</p>';
-    let r;
-    try{ r = await Promise.all([ sb.rpc("my_stats", { p_quiz:q }), sb.rpc("my_verb_stats", { p_quiz:q }), sb.rpc("community_stats", { p_quiz:q }), sb.rpc("community_verb_stats", { p_quiz:q }) ]); }catch(err){ r = null; }
-    if (!r || r[0].error){ if (ST.quiz === q && $("qs")) $("qs").innerHTML = '<p class="bad small">Détail indisponible pour le moment.</p>'; return; }
-    d = ST.qd[q] = { me:r[0].data || {}, mine:r[1].data || [], gr:r[2], hard:r[3].data || [] };
-    if (ST.quiz !== q || !$("qs")) return;
-  }
-  const m = d.me, g = (!d.gr.error && d.gr.data && d.gr.data.available) ? d.gr.data : null;
-  const Q = D.filter(r => r.quiz === q), sa = {}, ch = {};
-  Q.forEach(r => { sa[r.day] = r.n_saisie ? r.s_ok / r.n_saisie : null; ch[r.day] = r.n_choix ? r.c_ok / r.n_choix : null; });
-  let h = '';
-  if (!m.n_sessions) h += '<p class="muted small">Aucun quiz joué dans ce mode pour le moment.</p>';
-  else {
-    h += '<div class="grid g3" style="margin-bottom:6px">'+
-         '<div class="stat t-acc"><div class="l">Quiz joués</div><div class="v">'+m.n_sessions+'</div></div>'+
-         '<div class="stat t-ok"><div class="l">Saisie correcte (moyenne)</div><div class="v">'+pct(m.saisie_ok)+'</div></div>'+
-         '<div class="stat t-pro"><div class="l">Choix correct (moyenne)</div><div class="v">'+pct(m.choix_ok)+'</div></div></div>';
-    h += '<h2>Évolution par jour</h2>'+chartLines(ax, [{ c:"var(--ok-tx)", name:"Saisie correcte", vals:sa }, { c:"var(--pro-tx)", name:"Choix correct", vals:ch }], "Évolution de vos résultats par jour");
-    const mine = d.mine.filter(r => r.fails > 0).sort((p, s) => s.weight - p.weight || s.fails - p.fails).slice(0, 10);
-    h += '<h2>Vos 10 verbes les plus difficiles</h2>';
-    h += mine.length ? '<div style="border-top:1px solid var(--border)">'+mine.map(r => '<div class="vrow"><span class="t">'+vLabel(r.verb_id, r.fr, q)+((r.last_wrong && r.last_wrong.length) ? '<br><span class="muted small">Vos dernières réponses : '+r.last_wrong.map(esc).join(" · ")+'</span>' : '')+'</span><span class="muted">'+r.fails+' échec'+(r.fails > 1 ? "s" : "")+' / '+r.attempts+'</span></div>').join("")+'</div>' : '<p class="muted small">Aucun échec enregistré pour le moment.</p>';
-    h += '<h2>Groupe</h2>';
-    if (g){
-      h += '<table class="cmp"><tr><th></th><th>Vous</th><th>Groupe</th></tr>'+
-           '<tr><td>Résultat global</td><td>'+pct(m.global_ok)+'</td><td>'+pct(g.global_ok)+dl(m.global_ok, g.global_ok)+'</td></tr>'+
-           '<tr><td>Saisie correcte</td><td>'+pct(m.saisie_ok)+'</td><td>'+pct(g.saisie_ok)+dl(m.saisie_ok, g.saisie_ok)+'</td></tr>'+
-           '<tr><td>Saisie correcte + minime</td><td>'+pct(m.saisie_ok_min)+'</td><td>'+pct(g.saisie_ok_min)+dl(m.saisie_ok_min, g.saisie_ok_min)+'</td></tr>'+
-           '<tr><td>Choix correct</td><td>'+pct(m.choix_ok)+'</td><td>'+pct(g.choix_ok)+dl(m.choix_ok, g.choix_ok)+'</td></tr></table>'+
-           '<p class="muted small">Moyennes anonymes de '+g.n_users+' utilisateurs ('+g.n_sessions+' quiz).</p>';
-      h += '<h2>Verbes les plus ratés par le groupe</h2>';
-      h += d.hard.length ? '<div style="border-top:1px solid var(--border)">'+d.hard.map(r => '<div class="vrow"><span class="t">'+vLabel(r.verb_id, r.fr, q)+'</span><span class="muted">'+Math.round(r.fail_rate * 100)+' % d\'échec ('+r.attempts+' réponses)</span></div>').join("")+'</div>' : '<p class="muted small">Pas encore assez de réponses pour établir ce classement.</p>';
-    } else {
-      const n = (!d.gr.error && d.gr.data && d.gr.data.n_users) || 0, mu = (!d.gr.error && d.gr.data && d.gr.data.min_users) || 2;
-      h += '<p class="muted small">La comparaison avec le groupe apparaîtra dès que '+mu+' utilisateurs auront joué à ce quiz (actuellement '+n+').</p>';
-    }
-  }
-  box.innerHTML = h;
-}
-
-/* ===== Administration ===== */
-let AV = [];
-function parseEs(str){ return String(str || "").split("/").map(s => s.trim()).filter(Boolean); }
-function admMsg(txt, ok){ const m = $("am"); if (m){ m.className = "msg " + (ok ? "good" : "bad"); m.textContent = txt; } }
-let AR = [];
-function techInfo(t){
-  t = t || {}; const ua = t.ua || "";
-  const dev = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? "tablette" : /Mobi|iPhone|Android/i.test(ua) ? "téléphone" : ua ? "ordinateur" : "";
-  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iOS/i.test(ua) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac OS X|Macintosh/i.test(ua) ? "macOS" : /CrOS/i.test(ua) ? "ChromeOS" : /Linux/i.test(ua) ? "Linux" : "";
-  const br = /Edg\//.test(ua) ? "Edge" : /OPR\/|Opera/.test(ua) ? "Opera" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /Chrome|CriOS/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : ua ? "autre navigateur" : "";
-  const lang = String(t.lang || "").split(",")[0].split(";")[0].trim();
-  return { ip:t.ip || "", country:t.country || "", dev:dev, os:os, br:br, lang:lang };
-}
-function techLine(t){
-  const i = techInfo(t), parts = [];
-  if (i.ip) parts.push("IP "+esc(i.ip));
-  if (i.country) parts.push(esc(i.country));
-  if (i.br || i.os || i.dev) parts.push(esc([i.br, i.os ? "sur "+i.os : ""].filter(Boolean).join(" "))+(i.dev ? " ("+i.dev+")" : ""));
-  if (i.lang) parts.push("langue "+esc(i.lang));
-  return parts.length ? '<br><span class="muted small">'+parts.join(" · ")+'</span>' : "";
-}
-function reqRows(){
-  if (!AR.length) return '<p class="muted small">Aucune demande en attente.</p>';
-  return '<div style="border-top:1px solid var(--border)">'+AR.map(q =>
-    '<div class="vrow" data-rid="'+esc(q.id)+'" style="align-items:flex-start"><span class="t"><b>'+esc(q.email)+'</b><br><span class="muted small">'+esc(srcLabel(q.source))+(q.source_detail ? ' : '+esc(q.source_detail) : '')+' · Paraguay : '+(q.in_paraguay ? "oui" : "non")+' · '+new Date(q.created_at).toLocaleDateString("fr-FR")+'</span>'+techLine(q.tech)+'</span>'+
-    '<span style="white-space:nowrap"><button class="small primary" data-r="a">Approuver</button> <button class="small" data-r="r">Rejeter</button></span></div>').join("")+'</div>';
-}
-function bindReqRows(){
-  const box = $("rq"); if (!box) return;
-  box.innerHTML = reqRows();
-  box.querySelectorAll("button[data-r]").forEach(b => {
-    b.onclick = async () => {
-      const row = b.closest(".vrow"), id = row.dataset.rid, q = AR.find(x => x.id === id);
-      row.querySelectorAll("button").forEach(x => x.disabled = true);
-      if (b.dataset.r === "r"){
-        const r = await sb.from("access_requests").update({ status:"rejected", decided_at:new Date().toISOString() }).eq("id", id);
-        if (r.error){ admMsg("Rejet impossible.", false); row.querySelectorAll("button").forEach(x => x.disabled = false); return; }
-        AR = AR.filter(x => x.id !== id); bindReqRows(); admMsg("Demande rejetée.", true); return;
-      }
-      let r;
-      try{ r = await sb.functions.invoke("approve-request", { body:{ id:id } }); }catch(e){ r = { error:e }; }
-      if (r.error || (r.data && r.data.error)){ admMsg("Approbation impossible : " + ((r.data && r.data.error) || "la fonction d'invitation n'a pas répondu."), false); row.querySelectorAll("button").forEach(x => x.disabled = false); return; }
-      AR = AR.filter(x => x.id !== id); bindReqRows(); admMsg("Demande approuvée : une invitation a été envoyée à " + (q ? q.email : "l'adresse") + ".", true);
-    };
-  });
-}
-async function screenAdmin(){
-  if (S.role !== "admin") return home();
-  root.innerHTML = '<p class="muted small center">Chargement…</p>';
-  const [vr, ur, rq] = await Promise.all([
-    sb.from("verbs").select("id,fr,es,active,difficulty").order("id").range(0, 999),
-    sb.from("profiles").select("email,role,created_at").order("created_at"),
-    sb.from("access_requests").select("id,email,source,source_detail,in_paraguay,created_at,tech").eq("status", "pending").order("created_at")
-  ]);
-  AR = rq.error ? [] : (rq.data || []);
-  if (vr.error){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center bad small">Administration indisponible pour le moment.</p>'; $("bk").onclick = home; return; }
-  AV = vr.data || [];
-  let h = '<p><button class="small" id="bk">← Accueil</button></p><h1>Administration</h1><div id="am" class="msg"></div>';
-  h += '<h2>Demandes d\'accès</h2><div id="rq"></div>';
-  h += '<h2>Ajouter un verbe</h2><div class="row" style="justify-content:flex-start"><input type="text" id="nf" placeholder="Français (ex. conduire)" style="flex:1;min-width:150px"><input type="text" id="ne" placeholder="Espagnol (variantes séparées par /)" style="flex:1;min-width:150px"><select id="nd" aria-label="Niveau"><option value="1">Facile</option><option value="2">Difficile</option></select><button class="primary small" id="na">Ajouter</button></div>';
-  h += '<h2>Importer en lot</h2><textarea id="imp" rows="4" placeholder="Une ligne par verbe : français|espagnol1/espagnol2|niveau (facile ou difficile, facultatif)"></textarea><p style="margin:6px 0 0"><button class="small" id="imb">Importer</button> <span class="muted small">Les verbes déjà présents (même texte français) sont ignorés.</span></p>';
-  h += '<h2>Verbes ('+AV.length+')</h2><input type="text" id="fl" placeholder="Rechercher…" style="width:100%;margin-bottom:6px"><div id="vl"></div>';
-  h += '<h2>Utilisateurs</h2>';
-  if (ur.error) h += '<p class="muted small">Liste indisponible.</p>';
-  else {
-    h += '<div style="border-top:1px solid var(--border)">'+(ur.data || []).map(u => '<div class="vrow"><span class="t">'+esc(u.email)+'</span><span class="muted small">'+esc(u.role === "admin" ? "administrateur" : "utilisateur")+'</span></div>').join("")+'</div>';
-    h += '<p class="muted small">Les nouveaux utilisateurs arrivent par les demandes d\'accès ci-dessus. Invitation manuelle possible : tableau de bord Supabase, Authentication, Users.</p>';
-  }
-  root.innerHTML = h;
-  bindReqRows();
-  $("bk").onclick = home;
-  $("na").onclick = adminAdd;
-  $("imb").onclick = adminImport;
-  $("fl").oninput = renderVerbList;
-  renderVerbList();
-}
-function renderVerbList(){
-  const q = norm($("fl").value || "");
-  const list = AV.filter(v => !q || norm(v.fr).indexOf(q) > -1 || v.es.some(x => norm(x).indexOf(q) > -1));
-  $("vl").innerHTML = '<div style="border-top:1px solid var(--border)">'+list.map(v =>
-    '<div class="vrow'+(v.active ? '' : ' off')+'" data-id="'+v.id+'"><span class="id">'+v.id+'</span><span class="t"><b>'+esc(v.fr)+'</b> → '+esc(v.es.join(" / "))+' <span class="muted small">· '+(v.difficulty === 2 ? "difficile" : "facile")+'</span>'+(v.active ? '' : ' <span class="muted small">(désactivé)</span>')+'</span>'+
-    '<span><button class="small" data-a="e">Modifier</button> <button class="small" data-a="t">'+(v.active ? "Désactiver" : "Activer")+'</button></span></div>').join("")+'</div>';
-  $("vl").querySelectorAll("button[data-a]").forEach(b => {
-    b.onclick = () => { const id = +b.closest(".vrow").dataset.id; if (b.dataset.a === "e") editRow(id); else toggleVerb(id); };
-  });
-}
-function editRow(id){
-  const v = AV.find(x => x.id === id), row = $("vl").querySelector('.vrow[data-id="'+id+'"]');
-  row.innerHTML = '<span class="id">'+id+'</span><span class="t" style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="ef" value="'+esc(v.fr)+'" style="flex:1;min-width:120px"><input type="text" id="ee" value="'+esc(v.es.join(" / "))+'" style="flex:2;min-width:160px"><select id="ed" aria-label="Niveau"><option value="1"'+(v.difficulty === 2 ? '' : ' selected')+'>Facile</option><option value="2"'+(v.difficulty === 2 ? ' selected' : '')+'>Difficile</option></select></span><span><button class="small primary" id="es">Enregistrer</button> <button class="small" id="ec">Annuler</button></span>';
-  $("ec").onclick = renderVerbList;
-  $("es").onclick = async () => {
-    const fr = $("ef").value.trim(), es = parseEs($("ee").value);
-    if (!fr || !es.length){ admMsg("Renseignez le français et au moins une traduction.", false); return; }
-    const df = +$("ed").value === 2 ? 2 : 1;
-    const r = await sb.from("verbs").update({ fr:fr, es:es, difficulty:df }).eq("id", id);
-    if (r.error){ admMsg("Modification impossible.", false); return; }
-    v.fr = fr; v.es = es; v.difficulty = df; await reloadVerbs(); renderVerbList(); admMsg("Verbe modifié.", true);
-  };
-}
-async function toggleVerb(id){
-  const v = AV.find(x => x.id === id);
-  const r = await sb.from("verbs").update({ active:!v.active }).eq("id", id);
-  if (r.error){ admMsg("Modification impossible.", false); return; }
-  v.active = !v.active; await reloadVerbs(); renderVerbList(); admMsg(v.active ? "Verbe activé." : "Verbe désactivé.", true);
-}
-async function adminAdd(){
-  const fr = $("nf").value.trim(), es = parseEs($("ne").value);
-  if (!fr || !es.length){ admMsg("Renseignez le français et au moins une traduction.", false); return; }
-  if (AV.some(v => norm(v.fr) === norm(fr))){ admMsg("Ce verbe existe déjà.", false); return; }
-  const id = AV.reduce((m, v) => Math.max(m, v.id), 0) + 1;
-  const df = +$("nd").value === 2 ? 2 : 1;
-  const r = await sb.from("verbs").insert([{ id:id, fr:fr, es:es, difficulty:df }]);
-  if (r.error){ admMsg("Ajout impossible.", false); return; }
-  AV.push({ id:id, fr:fr, es:es, active:true, difficulty:df }); await reloadVerbs();
-  $("nf").value = ""; $("ne").value = ""; renderVerbList(); admMsg("Verbe ajouté.", true);
-}
-async function adminImport(){
-  const lines = $("imp").value.split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
-  const known = {}; AV.forEach(v => { known[norm(v.fr)] = true; });
-  let id = AV.reduce((m, v) => Math.max(m, v.id), 0), skipped = 0, bad = 0; const rows = [];
-  lines.forEach(l => {
-    const p = l.split("|"); const fr = (p[0] || "").trim(), es = parseEs(p[1]);
-    if (!fr || !es.length){ bad++; return; }
-    if (known[norm(fr)]){ skipped++; return; }
-    const lv = norm(p[2] || ""), df = (lv === "2" || lv === "difficile") ? 2 : 1;
-    known[norm(fr)] = true; id++; rows.push({ id:id, fr:fr, es:es, difficulty:df });
-  });
-  if (!rows.length){ admMsg("Rien à importer ("+skipped+" déjà présents, "+bad+" lignes invalides).", false); return; }
-  const r = await sb.from("verbs").insert(rows);
-  if (r.error){ admMsg("Import impossible.", false); return; }
-  rows.forEach(x => AV.push({ id:x.id, fr:x.fr, es:x.es, active:true, difficulty:x.difficulty }));
-  await reloadVerbs(); $("imp").value = ""; renderVerbList();
-  admMsg(rows.length+" verbes importés, "+skipped+" ignorés, "+bad+" lignes invalides.", true);
-}
-
 /* ===== Lancement ===== */
 
 try{ if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-boot();
+/* Retour par le bouton Précédent du navigateur après une déconnexion */
+window.addEventListener("pageshow", async e => { if (!e.persisted || !sb) return; try{ const r = await sb.auth.getSession(); if (!r.error && !(r.data && r.data.session)) toSite(); }catch(err){} });
+if (!window.TRANSFERT) boot();
 </script>
 </body>
 </html>
