@@ -90,6 +90,12 @@ table.cmp th{font-size:12px;font-weight:600;color:var(--muted)}
 .love button svg{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
 .love a.bmc img{display:block;height:40px;width:auto;border-radius:6px}
 .love .sh{font-size:12px;color:var(--muted);margin:8px 0 0;min-height:16px}
+.sg{margin-top:12px;text-align:left}.sg[hidden]{display:none}
+.sg textarea{display:block;width:100%;resize:vertical;font:inherit;font-size:16px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+.sg input{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.sr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}
+.love .sr button{font-size:13px;padding:4px 10px}.love .sr button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.love .sh.good{color:var(--ok-tx)}.love .sh.bad{color:var(--ko-tx)}
 </style>
 </head>
 <body>
@@ -343,12 +349,34 @@ function loveBox(){
   return '<div class="love"><b>Vous aimez ? Faites-le connaître.</b><div class="row">'+
     '<button type="button" data-share="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg>Partager</button>'+
     (COFFEE_OK() ? '<a class="bmc" href="https://buymeacoffee.com/'+COFFEE_ID+'" target="_blank" rel="noopener noreferrer"><img src="'+BMC_IMG+'" alt="Buy me a coffee" width="143" height="40"></a>' : '')+
-    '</div><div class="sh" role="status"></div></div>';
+    '<button type="button" data-sug aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg>Faire une suggestion</button></div><div class="sg" hidden><textarea maxlength="500" rows="4" placeholder="Votre suggestion…" aria-label="Votre suggestion"></textarea><input type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true"><div class="sr"><span data-n>0 / 500</span><span><button type="button" class="small" data-c>Annuler</button> <button type="button" class="small primary" data-s>Envoyer</button></span></div></div><div class="sh" role="status"></div></div>';
+}
+/* Suggestion : enregistrée dans la base, puis transmise sur Telegram */
+function bindSuggest(box){
+  const b = box.querySelector("[data-sug]"), f = box.querySelector(".sg"), t = f.querySelector("textarea"), trap = f.querySelector("input"), send = f.querySelector("[data-s]"), out = box.querySelector(".sh");
+  const say = (m, c) => { out.className = "sh" + (c ? " " + c : ""); out.textContent = m; };
+  const count = () => { f.querySelector("[data-n]").textContent = t.value.length + " / 500"; };
+  const show = on => { f.hidden = !on; b.setAttribute("aria-expanded", on ? "true" : "false"); if (on) t.focus(); };
+  b.onclick = () => { say(""); show(f.hidden); };
+  t.oninput = () => { say(""); count(); };
+  f.querySelector("[data-c]").onclick = () => { t.value = ""; count(); say(""); show(false); };
+  send.onclick = async () => {
+    if (!t.value.trim()){ say("Écrivez votre suggestion.", "bad"); t.focus(); return; }
+    send.disabled = true; say("Envoi…");
+    let r;
+    try{ r = await wt(sb.rpc("send_suggestion", { p_text:t.value, p_page:"quiz", p_trap:trap.value }), 10000); }catch(e){ r = { error:e }; }
+    send.disabled = false;
+    if (r.error) return say("Envoi impossible pour le moment. Votre texte est conservé : réessayez plus tard.", "bad");
+    if (r.data !== "ok") return say(r.data === "full" ? "Une seule suggestion par jour est possible. Votre texte est conservé tant que cette page reste ouverte." : r.data === "login" ? "Connectez-vous pour faire une suggestion." : "Vérifiez votre texte (500 caractères au plus).", "bad");
+    t.value = ""; count(); show(false); say("Merci, votre suggestion a été envoyée.", "good");
+  };
 }
 function bindLove(){
+  const box = root.querySelector(".love"); if (box) bindSuggest(box);
   const b = root.querySelector("[data-share]"); if (!b) return;
   const out = root.querySelector(".love .sh");
   b.onclick = async () => {
+    out.className = "sh";
     const url = siteUrl();
     try{
       if (navigator.share){ await navigator.share({ title:"Communiquer en espagnol", text:SHARE_TEXT, url:url }); return; }
