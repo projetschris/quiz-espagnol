@@ -44,6 +44,7 @@ h2{font-size:15px;font-weight:600;margin:18px 0 8px}
 .bar-wrap{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-bottom:24px}
 .bar{height:100%;width:100%;background:var(--accent)}
 .verb{text-align:center;font-size:30px;font-weight:600;margin:0 0 20px}
+.prec{text-align:center;font-size:17px;color:var(--muted);margin:-16px 0 20px;overflow-wrap:anywhere}
 .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choices button{height:48px;font-size:17px}
@@ -133,6 +134,9 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const clamp = w => Math.min(WMAX, Math.max(WMIN, w));
 const norm = s => String(s).trim().toLowerCase().replace(/\s+/g, " ");
+/* Variantes et précisions de sens (absentes d'un ancien cache local : valeurs vides) */
+const frs = v => [v.fr].concat(v.fr_alt || []);
+const paren = h => h ? "(" + h + ")" : "";
 const strip = s => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 function lsGet(k){ try{ const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); }catch(e){ return null; } }
 function lsSet(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
@@ -237,7 +241,7 @@ async function loadAll(){
   try{
     [pr, vr, gr] = await Promise.all([
       wt(sb.from("profiles").select("role").eq("user_id", S.user.id).maybeSingle()),
-      wt(sb.from("verbs").select("id,fr,es,difficulty").eq("active", true).order("id").range(0, 999)),
+      wt(sb.from("verbs").select("id,fr,es,difficulty,fr_alt,fr_hint,es_hint").eq("active", true).order("id").range(0, 999)),
       wt(sb.from("progress").select("quiz,verb_id,weight").range(0, 1999))
     ]);
   }catch(e){ pr = vr = gr = { error:e }; }
@@ -440,7 +444,7 @@ function home(){
 }
 
 /* ===== Quiz ===== */
-let order, idx, R, timer, t0, cur, opts, QN = N, shown, ansList, fbH = null, fbT = 0, curMode, runOpts;
+let order, idx, R, timer, t0, cur, opts, QN = N, shown, hint, ansList, fbH = null, fbT = 0, curMode, runOpts;
 function drawWeighted(n, poolIdx){
   const pool = poolIdx.slice(), out = [];
   while (out.length < n && pool.length){
@@ -459,7 +463,7 @@ function start(){
 function fbOff(){ if (fbH){ document.removeEventListener("keydown", fbH); fbH = null; } }
 function head(withTimer){
   return '<div class="top"><span>Question '+(idx+1)+' / '+QN+'</span>'+(withTimer ? '<span id="tl">'+(T/1000)+' s</span>' : '<span>'+(curMode === "saisie" ? "Saisie" : "Choix")+'</span>')+'</div>'+
-         '<div class="bar-wrap"><div class="bar" id="bar"'+(withTimer ? '' : ' style="width:0"')+'></div></div><p class="verb">'+esc(shown)+'</p>';
+         '<div class="bar-wrap"><div class="bar" id="bar"'+(withTimer ? '' : ' style="width:0"')+'></div></div><p class="verb">'+esc(shown)+'</p>'+(hint ? '<p class="prec">'+esc(paren(hint))+'</p>' : '');
 }
 function tick(cb){
   clearInterval(timer); t0 = Date.now();
@@ -470,18 +474,20 @@ function tick(cb){
     if (r <= 0){ clearInterval(timer); cb(); }
   }, 100);
 }
-/* Question : mot affiché, réponses acceptées */
+/* Question : mot affiché (variante au hasard), précision, réponses acceptées.
+   Avec une précision, seuls les verbes de même sens sont acceptés ; sans précision, tous ceux qui ont ce mot. */
 function prepare(){
   cur = S.verbs[order[idx]];
-  if (runOpts.quiz === "es_fr"){
-    shown = cur.es[Math.floor(Math.random() * cur.es.length)];
-    const k = norm(shown);
-    const acc = S.verbs.filter(v => v.es.some(x => norm(x) === k)).map(v => v.fr);
-    ansList = [cur.fr].concat(acc.filter(x => x !== cur.fr));
-  } else { shown = cur.fr; ansList = cur.es.slice(); }
+  const esFr = runOpts.quiz === "es_fr";
+  const ask = v => esFr ? v.es : frs(v), ans = v => esFr ? frs(v) : v.es, hintOf = v => (esFr ? v.es_hint : v.fr_hint) || "";
+  const words = ask(cur);
+  shown = words[Math.floor(Math.random() * words.length)]; hint = hintOf(cur);
+  const k = norm(shown), seen = {};
+  const same = S.verbs.filter(v => v !== cur && ask(v).some(x => norm(x) === k) && (!hint || norm(hintOf(v)) === norm(hint)));
+  ansList = [cur].concat(same).reduce((l, v) => l.concat(ans(v)), []).filter(x => { const n = norm(x); if (seen[n]) return false; return seen[n] = true; });
 }
 function rec(mode, res, given){
-  R.push({ verb_id:cur.id, position:idx + 1, mode:mode, result:res, given:given || null, shown:shown, ans:ansList[0], all:ansList });
+  R.push({ verb_id:cur.id, position:idx + 1, mode:mode, result:res, given:given || null, shown:shown, hint:hint, ans:ansList[0], all:ansList });
   feedback();
 }
 function next(){
@@ -578,7 +584,7 @@ function renderBilan(sum){
   h += '<div class="sec s-info" style="margin-top:18px"><div class="sechead"><b>Comparaison</b><span class="muted small">ce quiz · vous · groupe</span></div><div id="cmp" class="small muted">Chargement…</div></div>';
   h += '<h2>Liste des erreurs ('+E.length+')</h2>';
   if (E.length){
-    h += '<div style="border-top:1px solid var(--border);margin-bottom:20px">'+E.map(e => { const l = lab[e.result]; return '<div class="err"><span><b>'+esc(e.shown)+'</b> → '+esc(e.all.join(" / "))+(e.given ? ' <span class="muted">(vous : '+esc(e.given)+')</span>' : ' <span class="muted">(aucune réponse)</span>')+'</span><span class="badge '+l[0]+'">'+l[1]+'</span></div>'; }).join("")+'</div>';
+    h += '<div style="border-top:1px solid var(--border);margin-bottom:20px">'+E.map(e => { const l = lab[e.result]; return '<div class="err"><span><b>'+esc(e.shown)+'</b>'+(e.hint ? ' <span class="muted">'+esc(paren(e.hint))+'</span>' : '')+' → '+esc(e.all.join(" / "))+(e.given ? ' <span class="muted">(vous : '+esc(e.given)+')</span>' : ' <span class="muted">(aucune réponse)</span>')+'</span><span class="badge '+l[0]+'">'+l[1]+'</span></div>'; }).join("")+'</div>';
   } else h += '<p class="good" style="margin:0 0 20px">Aucune erreur.</p>';
   h += '<div id="syncstate" class="small muted" style="margin-bottom:14px">Enregistrement…</div>';
   h += '<div class="row"><button class="primary" id="re">Recommencer</button><button id="hm">Accueil</button></div>'+loveBox();
