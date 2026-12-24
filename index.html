@@ -79,6 +79,18 @@ table.cmp th{font-size:12px;font-weight:600;color:var(--muted)}
 .stat.b1 .n,.stat.b4 .n{color:#ffffffd9}
 .seg{display:flex;gap:6px;flex-wrap:wrap}.optgrp .seg{justify-content:center}
 .seg button{padding:6px 12px;font-size:14px}.seg button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* Formulaire des verbes : une colonne par langue, empilées sur téléphone */
+.vf{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:460px){.vf{grid-template-columns:1fr}}
+.vf label{display:block;font-size:14px;margin:0 0 10px}
+.vf .f>label:last-child{margin-bottom:0}
+.vf label>span{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px}
+.vf small{font-size:12px;font-weight:400;color:var(--muted)}
+.vf input{display:block;width:100%;font-size:16px}
+.va{display:flex;gap:8px;margin-top:14px;align-items:center}.va select{margin-right:auto}
+.ed{flex:1;min-width:0;background:var(--bg);border:1px solid var(--accent);border-radius:10px;padding:12px}
+.ed input,.ed select{background:var(--card)}
+@media (max-width:460px){#vl .vrow{flex-wrap:wrap}#vl .vrow .t{flex-basis:200px}#vl .vrow>.act{margin-left:42px}}
 /* Accueil : connexion, menu, panneaux */
 [hidden]{display:none!important}
 h1{font-size:18px;font-weight:600;margin:0 0 8px}
@@ -393,18 +405,22 @@ function chartBars(ax, vals, label){
   ax.forEach((k, i) => { const v = vals[k] || 0; if (v) g += '<rect x="'+(CH.pl + (i + 0.5) * step - bw / 2).toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+(y(0) - y(v)).toFixed(1)+'" rx="2" style="fill:var(--accent)"/>'; });
   return '<svg viewBox="0 0 '+CH.W+' '+Ht+'" style="width:100%;height:auto" role="img" aria-label="'+esc(label)+'">'+g+axisLabels(ax, Ht)+'</svg>';
 }
+/* Variantes et précisions de sens (absentes d'un ancien cache local : valeurs vides) */
+const frs = v => [v.fr].concat(v.fr_alt || []);
+const paren = h => h ? "(" + h + ")" : "";
 function verbOf(id){ return S.verbs.find(x => x.id === id); }
+const hintTag = h => h ? ' <span class="muted">'+esc(paren(h))+'</span>' : '';
 function vLabel(id, fr, quiz){
   const v = verbOf(id);
   if (!v) return '<b>'+esc(fr)+'</b>';
-  return quiz === "es_fr" ? '<b>'+esc(v.es.join(" / "))+'</b> → '+esc(v.fr) : '<b>'+esc(v.fr)+'</b> → '+esc(v.es[0]);
+  return quiz === "es_fr" ? '<b>'+esc(v.es.join(" / "))+'</b>'+hintTag(v.es_hint)+' → '+esc(frs(v).join(" / ")) : '<b>'+esc(frs(v).join(" / "))+'</b>'+hintTag(v.fr_hint)+' → '+esc(v.es[0]);
 }
 const ST = { days:7, quiz:null, daily:[], all:null, qd:{} };
 async function screenStats(){
   if (S.offline){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center muted small">Les statistiques ne sont pas disponibles hors ligne.</p>'; $("bk").onclick = () => nav(""); return; }
   root.innerHTML = '<p class="muted small center">Chargement des statistiques…</p>';
   let a, b, v; const n = ++VIEW;
-  try{ [a, b, v] = await Promise.all([ sb.rpc("my_daily", { p_days:90, p_tz:tzName() }), sb.rpc("my_stats", {}), sb.from("verbs").select("id,fr,es").eq("active", true).order("id").range(0, 999) ]); }catch(err){ a = { error:err }; }
+  try{ [a, b, v] = await Promise.all([ sb.rpc("my_daily", { p_days:90, p_tz:tzName() }), sb.rpc("my_stats", {}), sb.from("verbs").select("id,fr,es,fr_alt,fr_hint,es_hint").eq("active", true).order("id").range(0, 999) ]); }catch(err){ a = { error:err }; }
   if (n !== VIEW) return;
   if (v && !v.error) S.verbs = v.data || [];
   if (!a || a.error || !b || b.error){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center bad small">Statistiques indisponibles pour le moment (réseau ou projet en pause).</p>'; $("bk").onclick = () => nav(""); return; }
@@ -477,8 +493,47 @@ async function renderQuizStats(ax, D){
 
 /* ===== Administration ===== */
 let AV = [];
-function parseEs(str){ return String(str || "").split("/").map(s => s.trim()).filter(Boolean); }
-function admMsg(txt, ok){ const m = $("am"); if (m){ m.className = "msg " + (ok ? "good" : "bad"); m.textContent = txt; } }
+const HINT_MAX = 50;
+function parseList(str){ const seen = {}; return String(str || "").split("/").map(x => x.trim()).filter(x => { const n = norm(x); if (!n || seen[n]) return false; return seen[n] = true; }); }
+function cleanHint(str){ return String(str || "").trim().replace(/\s+/g, " ").replace(/^\(([^()]*)\)$/, "$1").trim(); }
+/* « voler / dérober (de l'argent) » : variantes et précision ; null si l'écriture est incorrecte */
+function parseSide(str){
+  const m = /^([^()]*)(?:\(([^()]*)\))?$/.exec(String(str || "").trim()); if (!m) return null;
+  const list = parseList(m[1]), h = cleanHint(m[2]);
+  return list.length && h.length <= HINT_MAX ? { list:list, hint:h } : null;
+}
+/* Même verbe français : permis seulement si chacun a sa propre précision. Renvoie le message d'erreur, ou "". */
+function clash(it, list, old){
+  if (old && norm(frs(old).join("/")) === norm(frs(it).join("/")) && norm(old.fr_hint || "") === norm(it.fr_hint)) return "";
+  const common = (a, b) => { const k = frs(b).map(norm); return frs(a).find(x => k.indexOf(norm(x)) > -1); };
+  for (const v of list){
+    if (v === old) continue;
+    const w = common(it, v); if (!w) continue;
+    if (!it.fr_hint || norm(v.fr_hint || "") === norm(it.fr_hint)) return "« "+w+" » existe déjà. Pour garder les deux, chacun doit avoir sa propre précision en français.";
+    if (!v.fr_hint && !(old && common(old, v))) return "« "+w+" » existe déjà sans précision. Ajoutez-lui d'abord une précision en français, dans la liste des verbes.";
+  }
+  return "";
+}
+/* Formulaire commun à l'ajout (p = "n") et à la modification (p = "e") */
+function verbForm(p, v){
+  const one = (title, a, val, exA, b, h, exB) =>
+    '<div class="f"><label><span><b>'+title+'</b><small>variantes séparées par /</small></span><input type="text" id="'+p+a+'" value="'+esc(val)+'" placeholder="'+exA+'" autocapitalize="off"></label>'+
+    '<label><span>Précision de sens<small>facultatif · <span data-c="'+p+b+'">'+h.length+'</span> / '+HINT_MAX+'</small></span><input type="text" id="'+p+b+'" value="'+esc(h)+'" placeholder="'+exB+'" maxlength="'+HINT_MAX+'" autocapitalize="off"></label></div>';
+  return '<div class="vf">'+one("Français", "f", v ? frs(v).join(" / ") : "", "ex. conduire", "fh", v && v.fr_hint || "", "ex. un véhicule")+
+    one("Espagnol", "e", v ? v.es.join(" / ") : "", "ex. manejar / conducir", "eh", v && v.es_hint || "", "ex. un vehículo")+'</div>';
+}
+function levelSel(id, d){ return '<select id="'+id+'" aria-label="Niveau"><option value="1"'+(d === 2 ? '' : ' selected')+'>Facile</option><option value="2"'+(d === 2 ? ' selected' : '')+'>Difficile</option></select>'; }
+function bindCounters(p){ [p+"fh", p+"eh"].forEach(id => { const n = root.querySelector('[data-c="'+id+'"]'); $(id).oninput = () => { n.textContent = $(id).value.length; }; }); }
+/* Lit et vérifie le formulaire ; affiche l'erreur dans la zone msg et renvoie null si besoin */
+function readForm(p, msg, old){
+  const f = $(p+"f").value, e = $(p+"e").value, fr = parseList(f), es = parseList(e);
+  if (/[()]/.test(f + e)){ admMsg("Écrivez la précision dans son propre champ, sans parenthèses à côté du verbe.", false, msg); return null; }
+  if (!fr.length || !es.length){ admMsg("Renseignez le français et au moins une traduction.", false, msg); return null; }
+  const it = { fr:fr[0], fr_alt:fr.slice(1), fr_hint:cleanHint($(p+"fh").value), es:es, es_hint:cleanHint($(p+"eh").value), difficulty:+$(p+"d").value === 2 ? 2 : 1 };
+  const c = clash(it, AV, old); if (c){ admMsg(c, false, msg); return null; }
+  return it;
+}
+function admMsg(txt, ok, id){ const m = $(id || "am"); if (m){ m.className = "msg " + (ok ? "good" : "bad"); m.textContent = txt; } }
 let AR = [];
 function techInfo(t){
   t = t || {}; const ua = t.ua || "";
@@ -526,7 +581,7 @@ async function screenAdmin(){
   root.innerHTML = '<p class="muted small center">Chargement…</p>';
   const n = ++VIEW;
   const [vr, ur, rq, dv] = await Promise.all([
-    sb.from("verbs").select("id,fr,es,active,difficulty").order("id").range(0, 999),
+    sb.from("verbs").select("id,fr,es,active,difficulty,fr_alt,fr_hint,es_hint").order("id").range(0, 999),
     sb.from("profiles").select("user_id,email,role,created_at").order("created_at"),
     sb.from("access_requests").select("id,email,source,source_detail,in_paraguay,created_at,tech").eq("status", "pending").order("created_at"),
     sb.rpc("admin_devices")
@@ -537,8 +592,8 @@ async function screenAdmin(){
   AV = vr.data || [];
   let h = '<p><button class="small" id="bk">← Accueil</button></p><h1>Administration</h1><div id="am" class="msg"></div>';
   h += '<h2>Demandes d\'accès</h2><div id="rq"></div>';
-  h += '<h2>Ajouter un verbe</h2><div class="row" style="justify-content:flex-start"><input type="text" id="nf" placeholder="Français (ex. conduire)" style="flex:1;min-width:150px"><input type="text" id="ne" placeholder="Espagnol (variantes séparées par /)" style="flex:1;min-width:150px"><select id="nd" aria-label="Niveau"><option value="1">Facile</option><option value="2">Difficile</option></select><button class="primary small" id="na">Ajouter</button></div>';
-  h += '<h2>Importer en lot</h2><textarea id="imp" rows="4" placeholder="Une ligne par verbe : français|espagnol1/espagnol2|niveau (facile ou difficile, facultatif)"></textarea><p style="margin:6px 0 0"><button class="small" id="imb">Importer</button> <span class="muted small">Les verbes déjà présents (même texte français) sont ignorés.</span></p>';
+  h += '<h2>Ajouter un verbe</h2>'+verbForm("n", null)+'<div class="va">'+levelSel("nd", 1)+'<button class="primary" id="na">Ajouter</button></div><div id="nm" class="msg" role="status"></div>';
+  h += '<h2>Importer en lot</h2><textarea id="imp" rows="4" aria-label="Verbes à importer" placeholder="conduire / piloter (un véhicule)|manejar / conducir (un vehículo)|facile"></textarea><p class="muted small" style="margin:4px 0 8px">Une ligne par verbe : français (précision)|espagnol (précision)|niveau. Précisions et niveau facultatifs. Un verbe français déjà présent est ignoré, sauf si les deux ont des précisions différentes.</p><button class="small" id="imb">Importer</button><div id="im" class="msg" role="status"></div>';
   h += '<h2>Verbes ('+AV.length+')</h2><input type="text" id="fl" placeholder="Rechercher…" style="width:100%;margin-bottom:6px"><div id="vl"></div>';
   const DN = {}; if (dv && !dv.error) (dv.data || []).forEach(x => { DN[x.user_id] = x.n; });
   h += '<h2>Utilisateurs</h2>';
@@ -556,6 +611,7 @@ async function screenAdmin(){
   }; });
   bindReqRows();
   $("bk").onclick = () => nav("");
+  bindCounters("n");
   $("na").onclick = adminAdd;
   $("imb").onclick = adminImport;
   $("fl").oninput = renderVerbList;
@@ -563,25 +619,24 @@ async function screenAdmin(){
 }
 function renderVerbList(){
   const q = norm($("fl").value || "");
-  const list = AV.filter(v => !q || norm(v.fr).indexOf(q) > -1 || v.es.some(x => norm(x).indexOf(q) > -1));
+  const list = AV.filter(v => !q || frs(v).concat(v.es, v.fr_hint || "", v.es_hint || "").some(x => norm(x).indexOf(q) > -1));
   $("vl").innerHTML = '<div style="border-top:1px solid var(--border)">'+list.map(v =>
-    '<div class="vrow'+(v.active ? '' : ' off')+'" data-id="'+v.id+'"><span class="id">'+v.id+'</span><span class="t"><b>'+esc(v.fr)+'</b> → '+esc(v.es.join(" / "))+' <span class="muted small">· '+(v.difficulty === 2 ? "difficile" : "facile")+'</span>'+(v.active ? '' : ' <span class="muted small">(désactivé)</span>')+'</span>'+
-    '<span><button class="small" data-a="e">Modifier</button> <button class="small" data-a="t">'+(v.active ? "Désactiver" : "Activer")+'</button></span></div>').join("")+'</div>';
+    '<div class="vrow'+(v.active ? '' : ' off')+'" data-id="'+v.id+'"><span class="id">'+v.id+'</span><span class="t"><b>'+esc(frs(v).join(" / "))+'</b>'+hintTag(v.fr_hint)+' → '+esc(v.es.join(" / "))+hintTag(v.es_hint)+' <span class="muted small">· '+(v.difficulty === 2 ? "difficile" : "facile")+'</span>'+(v.active ? '' : ' <span class="muted small">(désactivé)</span>')+'</span>'+
+    '<span class="act"><button class="small" data-a="e">Modifier</button> <button class="small" data-a="t">'+(v.active ? "Désactiver" : "Activer")+'</button></span></div>').join("")+'</div>';
   $("vl").querySelectorAll("button[data-a]").forEach(b => {
     b.onclick = () => { const id = +b.closest(".vrow").dataset.id; if (b.dataset.a === "e") editRow(id); else toggleVerb(id); };
   });
 }
 function editRow(id){
   const v = AV.find(x => x.id === id), row = $("vl").querySelector('.vrow[data-id="'+id+'"]');
-  row.innerHTML = '<span class="id">'+id+'</span><span class="t" style="display:flex;gap:6px;flex-wrap:wrap"><input type="text" id="ef" value="'+esc(v.fr)+'" style="flex:1;min-width:120px"><input type="text" id="ee" value="'+esc(v.es.join(" / "))+'" style="flex:2;min-width:160px"><select id="ed" aria-label="Niveau"><option value="1"'+(v.difficulty === 2 ? '' : ' selected')+'>Facile</option><option value="2"'+(v.difficulty === 2 ? ' selected' : '')+'>Difficile</option></select></span><span><button class="small primary" id="es">Enregistrer</button> <button class="small" id="ec">Annuler</button></span>';
+  row.innerHTML = '<div class="ed">'+verbForm("e", v)+'<div class="va">'+levelSel("ed", v.difficulty)+'<button class="small" id="ec">Annuler</button><button class="small primary" id="es">Enregistrer</button></div><div id="xm" class="msg" role="status"></div></div>';
+  bindCounters("e");
   $("ec").onclick = renderVerbList;
   $("es").onclick = async () => {
-    const fr = $("ef").value.trim(), es = parseEs($("ee").value);
-    if (!fr || !es.length){ admMsg("Renseignez le français et au moins une traduction.", false); return; }
-    const df = +$("ed").value === 2 ? 2 : 1;
-    const r = await sb.from("verbs").update({ fr:fr, es:es, difficulty:df }).eq("id", id);
-    if (r.error){ admMsg("Modification impossible.", false); return; }
-    v.fr = fr; v.es = es; v.difficulty = df; renderVerbList(); admMsg("Verbe modifié.", true);
+    const it = readForm("e", "xm", v); if (!it) return;
+    const r = await sb.from("verbs").update(it).eq("id", id);
+    if (r.error){ admMsg("Modification impossible.", false, "xm"); return; }
+    Object.assign(v, it); renderVerbList(); admMsg("Verbe modifié.", true);
   };
 }
 async function toggleVerb(id){
@@ -591,33 +646,31 @@ async function toggleVerb(id){
   v.active = !v.active; renderVerbList(); admMsg(v.active ? "Verbe activé." : "Verbe désactivé.", true);
 }
 async function adminAdd(){
-  const fr = $("nf").value.trim(), es = parseEs($("ne").value);
-  if (!fr || !es.length){ admMsg("Renseignez le français et au moins une traduction.", false); return; }
-  if (AV.some(v => norm(v.fr) === norm(fr))){ admMsg("Ce verbe existe déjà.", false); return; }
-  const id = AV.reduce((m, v) => Math.max(m, v.id), 0) + 1;
-  const df = +$("nd").value === 2 ? 2 : 1;
-  const r = await sb.from("verbs").insert([{ id:id, fr:fr, es:es, difficulty:df }]);
-  if (r.error){ admMsg("Ajout impossible.", false); return; }
-  AV.push({ id:id, fr:fr, es:es, active:true, difficulty:df }); 
-  $("nf").value = ""; $("ne").value = ""; renderVerbList(); admMsg("Verbe ajouté.", true);
+  const it = readForm("n", "nm", null); if (!it) return;
+  it.id = AV.reduce((m, v) => Math.max(m, v.id), 0) + 1;
+  const r = await sb.from("verbs").insert([it]);
+  if (r.error){ admMsg("Ajout impossible.", false, "nm"); return; }
+  AV.push(Object.assign({ active:true }, it));
+  ["nf", "nfh", "ne", "neh"].forEach(k => { $(k).value = ""; }); $("nfh").oninput(); $("neh").oninput();
+  renderVerbList(); admMsg("Verbe ajouté.", true, "nm");
 }
 async function adminImport(){
-  const lines = $("imp").value.split(/[\n;]+/).map(s => s.trim()).filter(Boolean);
-  const known = {}; AV.forEach(v => { known[norm(v.fr)] = true; });
+  const lines = $("imp").value.split(/\n|;(?![^()\n]*\))/).map(s => s.trim()).filter(Boolean);
   let id = AV.reduce((m, v) => Math.max(m, v.id), 0), skipped = 0, bad = 0; const rows = [];
   lines.forEach(l => {
-    const p = l.split("|"); const fr = (p[0] || "").trim(), es = parseEs(p[1]);
-    if (!fr || !es.length){ bad++; return; }
-    if (known[norm(fr)]){ skipped++; return; }
+    const p = l.split("|"), f = parseSide(p[0]), e = parseSide(p[1]);
+    if (!f || !e){ bad++; return; }
     const lv = norm(p[2] || ""), df = (lv === "2" || lv === "difficile") ? 2 : 1;
-    known[norm(fr)] = true; id++; rows.push({ id:id, fr:fr, es:es, difficulty:df });
+    const it = { fr:f.list[0], fr_alt:f.list.slice(1), fr_hint:f.hint, es:e.list, es_hint:e.hint, difficulty:df };
+    if (clash(it, AV.concat(rows), null)){ skipped++; return; }
+    it.id = ++id; rows.push(it);
   });
-  if (!rows.length){ admMsg("Rien à importer ("+skipped+" déjà présents, "+bad+" lignes invalides).", false); return; }
+  if (!rows.length){ admMsg("Rien à importer ("+skipped+" déjà présents, "+bad+" lignes invalides).", false, "im"); return; }
   const r = await sb.from("verbs").insert(rows);
-  if (r.error){ admMsg("Import impossible.", false); return; }
-  rows.forEach(x => AV.push({ id:x.id, fr:x.fr, es:x.es, active:true, difficulty:x.difficulty }));
+  if (r.error){ admMsg("Import impossible.", false, "im"); return; }
+  rows.forEach(x => AV.push(Object.assign({ active:true }, x)));
   $("imp").value = ""; renderVerbList();
-  admMsg(rows.length+" verbes importés, "+skipped+" ignorés, "+bad+" lignes invalides.", true);
+  admMsg(rows.length+" verbes importés, "+skipped+" ignorés, "+bad+" lignes invalides.", true, "im");
 }
 
 /* ===== Partage et soutien ===== */
