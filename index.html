@@ -24,13 +24,10 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-appl
 main{max-width:680px;margin:0 auto;padding:24px 16px}
 #acc h1{font-size:26px;font-weight:700;margin:0 0 4px;text-align:center}
 .sub{font-size:12px;color:var(--muted);text-align:center;margin:0 0 26px}
-#acc h2{font-size:19px;font-weight:600;margin:0 0 2px}
-#acc h3{font-size:15px;font-weight:500;color:var(--muted);margin:0 0 14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.quiz{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 10px;text-decoration:none;color:inherit}
+.quiz{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;text-decoration:none;color:inherit}
 .quiz:hover,.quiz:focus-visible{border-color:var(--accent)}
-.quiz svg{width:44px;height:30px;flex:none;border-radius:3px;border:1px solid var(--border)}
-.quiz .ar{font-size:22px;color:var(--muted)}
+.quiz b{display:block;font-size:17px;font-weight:600}.quiz small{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.quiz .ar{font-size:24px;color:var(--muted)}
 .soon{border:1px dashed var(--border);border-radius:14px;padding:12px;text-align:center;font-size:13px;color:var(--muted);margin:22px 0 0}
 .love{background:var(--tint);border:1px solid var(--tintb);border-radius:12px;padding:14px;margin:22px 0 0;text-align:center}
 .love b{display:block;margin-bottom:10px;font-size:14px}
@@ -101,12 +98,18 @@ select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(
 #acc h2.ti{font-size:16px;text-align:center;margin:0 0 4px}
 .banner{margin-bottom:22px}.banner.rq{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .userbar span{min-width:0;overflow-wrap:anywhere}.userbar button{flex:none}
-.locked .two{opacity:.45}
+.locked .quiz{opacity:.45}
 .hint{font-size:13px;color:var(--muted);text-align:center;margin:10px 0 0}
 #q{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px;min-height:320px}
 @media (max-width:460px){#q{padding:16px 14px}}
 .vrow .t{overflow-wrap:anywhere}
-@media (max-width:360px){.quiz{gap:6px;padding:16px 6px}.quiz svg{width:36px;height:24px}.vrow{flex-wrap:wrap}.vrow .t{flex-basis:200px}}
+/* Administration : onglets et compteurs */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin:4px 0 12px}
+.tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--muted);padding:10px;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--text);font-weight:600;border-bottom-color:var(--accent)}
+.k4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}.k4 .stat{display:flex;flex-direction:column;justify-content:space-between}.k4 .stat .l{font-size:12px}
+@media (max-width:560px){.k4{grid-template-columns:1fr 1fr}}
+@media (max-width:360px){.vrow{flex-wrap:wrap}.vrow .t{flex-basis:200px}}
 </style>
 </head>
 <body>
@@ -116,12 +119,7 @@ select{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(
 <h1>Communiquer en Espagnol</h1>
 <p class="sub">Quiz de 20 questions</p>
 <div id="cx"></div>
-<h2>Verbes</h2>
-<h3>À l'infinitif</h3>
-<div class="two">
-<a class="quiz" href="espagnol-verbes/?quiz=fr_es" aria-label="Quiz du français vers l'espagnol"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg><span class="ar" aria-hidden="true">→</span><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg></a>
-<a class="quiz" href="espagnol-verbes/?quiz=es_fr" aria-label="Quiz de l'espagnol vers le français"><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/></svg><span class="ar" aria-hidden="true">→</span><svg viewBox="0 0 30 20" aria-hidden="true"><rect width="10" height="20" fill="#0055A4"/><rect x="10" width="10" height="20" fill="#fff"/><rect x="20" width="10" height="20" fill="#EF4135"/></svg></a>
-</div>
+<a class="quiz" href="espagnol-verbes/"><span><b>Verbes</b><small>À l'infinitif</small></span><span class="ar" aria-hidden="true">›</span></a>
 <p class="hint" id="hint" hidden>Connectez-vous pour jouer.</p>
 <div class="soon">D'autres quiz arriveront ici (par exemple «&nbsp;Conjugaison&nbsp;»).</div>
 <div class="love"><b>Vous aimez ? Faites-le connaître.</b><div class="row">
@@ -205,16 +203,17 @@ async function boot(){
     if (r.error){ S.offline = true; if (cached && cached.user.id === S.user.id) S.role = cached.role || "user"; }
     else S.role = (r.data && r.data.role) || "user";
   } else if (netFail && cached){ S.user = cached.user; S.role = cached.role || "user"; S.offline = true; }
-  /* 5 appareils au maximum par compte : au-delà, cette connexion est refusée */
+  /* 5 activations au maximum par compte : au-delà, cette connexion est refusée.
+     « revoked » : l'administrateur a débloqué le compte, ses appareils sont déconnectés. */
   if (S.user && !S.offline){
     let d;
     try{ d = await wt(sb.rpc("my_device")); }catch(e){ d = { error:e }; }
-    if (d.data === "full"){
+    if (d.data === "full" || d.data === "revoked"){
       S.user = null; S.role = "user"; lsDel(K.cache);
       try{ await sb.auth.signOut({ scope:"local" }); }catch(e){}
       S.ready = true;
       try{ history.replaceState(null, "", location.pathname); }catch(e){}
-      return screenLogin("5 appareils sont déjà connectés avec ce compte, c'est le maximum. Déconnectez-vous sur l'un d'eux, ou demandez à l'administrateur de débloquer votre compte.");
+      return screenLogin(d.data === "revoked" ? "Votre compte a été déconnecté de tous ses appareils. Demandez un nouveau lien pour vous reconnecter." : "5 appareils sont déjà connectés avec ce compte, c'est le maximum. Déconnectez-vous sur l'un d'eux, ou demandez à l'administrateur de débloquer votre compte.");
     }
     await flushPending();
   }
@@ -228,13 +227,13 @@ async function boot(){
   route();
 }
 
-/* ===== Navigation : accueil, #statistiques, #administration (ou #demandes, lien des notifications) ===== */
+/* ===== Navigation : accueil, #statistiques, #administration ou #verbes (onglets ; #demandes : lien des notifications) ===== */
 function nav(h){ try{ history.pushState(null, "", location.pathname + (h ? "#" + h : "")); }catch(e){} route(h); window.scrollTo(0, 0); }
 function route(h){
   if (!S.ready || !S.user) return;
   if (typeof h !== "string") h = location.hash.slice(1);
   if (h === "statistiques"){ showPanel(); return screenStats(); }
-  if ((h === "administration" || h === "demandes") && S.role === "admin"){ showPanel(); return screenAdmin(); }
+  if ((h === "administration" || h === "demandes" || h === "verbes") && S.role === "admin"){ showPanel(); return screenAdmin(h === "verbes" ? "v" : "u"); }
   home();
 }
 window.addEventListener("popstate", () => route());
@@ -350,7 +349,7 @@ function screenRequest(email, chId, note){
       $("rok").onclick = () => screenLogin("", email); return;
     }
     if (c === "bad_challenge") return screenRequest(email, null, "Réponse incorrecte à la question de contrôle. Une nouvelle question vous est posée.");
-    const msgs = { ip_limit:"Le maximum de 5 demandes est déjà atteint depuis cette connexion internet.", member:"Cette adresse est déjà inscrite : retournez à la connexion pour recevoir un lien.", exists:"Une demande est déjà en cours pour cette adresse.", rejected:"La demande d'accès pour cette adresse n'a pas été retenue.", full:"Les demandes sont temporairement fermées. Réessayez dans quelques jours.", invalid_email:"Adresse email invalide.", invalid:"Vérifiez vos réponses." };
+    const msgs = { member:"Cette adresse est déjà inscrite : retournez à la connexion pour recevoir un lien.", exists:"Une demande est déjà en cours pour cette adresse.", rejected:"La demande d'accès pour cette adresse n'a pas été retenue.", full:"Les demandes sont temporairement fermées. Réessayez dans quelques jours.", invalid_email:"Adresse email invalide.", invalid:"Vérifiez vos réponses." };
     rm.className = "msg small bad"; rm.textContent = msgs[c] || "Demande impossible pour le moment."; $("rsend").disabled = false;
   };
 }
@@ -551,10 +550,12 @@ function techLine(t){
   if (i.lang) parts.push("langue "+esc(i.lang));
   return parts.length ? '<br><span class="muted small">'+parts.join(" · ")+'</span>' : "";
 }
+/* Date et heure de la demande, à l'heure de l'appareil de l'administrateur */
+function reqDate(d){ d = new Date(d); return d.toLocaleDateString("fr-FR")+" à "+d.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); }
 function reqRows(){
   if (!AR.length) return '<p class="muted small">Aucune demande en attente.</p>';
   return '<div style="border-top:1px solid var(--border)">'+AR.map(q =>
-    '<div class="vrow" data-rid="'+esc(q.id)+'" style="align-items:flex-start"><span class="t"><b>'+esc(q.email)+'</b><br><span class="muted small">'+esc(srcLabel(q.source))+(q.source_detail ? ' : '+esc(q.source_detail) : '')+' · Paraguay : '+(q.in_paraguay ? "oui" : "non")+' · '+new Date(q.created_at).toLocaleDateString("fr-FR")+'</span>'+techLine(q.tech)+'</span>'+
+    '<div class="vrow" data-rid="'+esc(q.id)+'" style="align-items:flex-start"><span class="t"><b>'+esc(q.email)+'</b><br><span class="muted small">'+esc(srcLabel(q.source))+(q.source_detail ? ' : '+esc(q.source_detail) : '')+' · Paraguay : '+(q.in_paraguay ? "oui" : "non")+' · '+reqDate(q.created_at)+'</span>'+techLine(q.tech)+'</span>'+
     '<span style="white-space:nowrap"><button class="small primary" data-r="a">Approuver</button> <button class="small" data-r="r">Rejeter</button></span></div>').join("")+'</div>';
 }
 function bindReqRows(){
@@ -576,32 +577,48 @@ function bindReqRows(){
     };
   });
 }
-async function screenAdmin(){
+/* Ordre alphabétique français ; « se » et « s' » ne comptent pas (se promener est à P) */
+const verbKey = v => norm(v.fr).replace(/^(se\s+|s['’]\s*)/, "");
+const cmpFr = (a, b) => a.localeCompare(b, "fr", { sensitivity:"base" });
+const byVerb = (a, b) => cmpFr(verbKey(a), verbKey(b)) || cmpFr(a.fr_hint || "", b.fr_hint || "") || a.id - b.id;
+/* Administrateurs en premier, puis ordre alphabétique */
+const byUser = (a, b) => (b.role === "admin") - (a.role === "admin") || cmpFr(a.email || "", b.email || "");
+function admTab(t){
+  ["u", "v"].forEach(k => { $("p"+k).hidden = k !== t; $("t"+k).setAttribute("aria-selected", k === t ? "true" : "false"); });
+}
+async function screenAdmin(tab){
   if (S.role !== "admin") return nav("");
   root.innerHTML = '<p class="muted small center">Chargement…</p>';
   const n = ++VIEW;
-  const [vr, ur, rq, dv] = await Promise.all([
+  const [vr, ur, rq, dv, ct] = await Promise.all([
     sb.from("verbs").select("id,fr,es,active,difficulty,fr_alt,fr_hint,es_hint").order("id").range(0, 999),
     sb.from("profiles").select("user_id,email,role,created_at").order("created_at"),
     sb.from("access_requests").select("id,email,source,source_detail,in_paraguay,created_at,tech").eq("status", "pending").order("created_at"),
-    sb.rpc("admin_devices")
+    sb.rpc("admin_devices"),
+    sb.rpc("admin_user_counts")
   ]);
   if (n !== VIEW) return;
   AR = rq.error ? [] : (rq.data || []);
   if (vr.error){ root.innerHTML = '<p><button class="small" id="bk">← Accueil</button></p><p class="center bad small">Administration indisponible pour le moment.</p>'; $("bk").onclick = () => nav(""); return; }
   AV = vr.data || [];
-  let h = '<p><button class="small" id="bk">← Accueil</button></p><h1>Administration</h1><div id="am" class="msg"></div>';
-  h += '<h2>Demandes d\'accès</h2><div id="rq"></div>';
+  let h = '<p><button class="small" id="bk">← Accueil</button></p><h1>Administration</h1>'+
+    '<div class="tabs" role="tablist"><button type="button" role="tab" id="tu" aria-controls="pu">Users</button><button type="button" role="tab" id="tv" aria-controls="pv">Verbes</button></div><div id="am" class="msg" role="status"></div>';
+  h += '<div id="pv" role="tabpanel" aria-labelledby="tv">';
   h += '<h2>Ajouter un verbe</h2>'+verbForm("n", null)+'<div class="va">'+levelSel("nd", 1)+'<button class="primary" id="na">Ajouter</button></div><div id="nm" class="msg" role="status"></div>';
   h += '<h2>Importer en lot</h2><textarea id="imp" rows="4" aria-label="Verbes à importer" placeholder="conduire / piloter (un véhicule)|manejar / conducir (un vehículo)|facile"></textarea><p class="muted small" style="margin:4px 0 8px">Une ligne par verbe : français (précision)|espagnol (précision)|niveau. Précisions et niveau facultatifs. Un verbe français déjà présent est ignoré, sauf si les deux ont des précisions différentes.</p><button class="small" id="imb">Importer</button><div id="im" class="msg" role="status"></div>';
-  h += '<h2>Verbes ('+AV.length+')</h2><input type="text" id="fl" placeholder="Rechercher…" style="width:100%;margin-bottom:6px"><div id="vl"></div>';
+  h += '<h2>Verbes ('+AV.length+')</h2><input type="text" id="fl" placeholder="Rechercher…" style="width:100%;margin-bottom:6px"><div id="vl"></div></div>';
   const DN = {}; if (dv && !dv.error) (dv.data || []).forEach(x => { DN[x.user_id] = x.n; });
-  h += '<h2>Utilisateurs</h2>';
+  const c = (ct && !ct.error && ct.data && ct.data[0]) || null;
+  const kpi = (cl, l, v) => '<div class="stat '+cl+'"><div class="l">'+l+'</div><div class="v">'+(c ? v() : "–")+'</div></div>';
+  h += '<div id="pu" role="tabpanel" aria-labelledby="tu"><h2>Demandes d\'accès</h2><div id="rq"></div><h2>Users</h2>'+
+    '<div class="k4">'+kpi("t-acc", "Total users", () => c.total)+kpi("t-ok", "Actifs, 7 jours", () => c.active_7)+kpi("t-ok", "Actifs, 30 jours", () => c.active_30)+kpi("t-warn", "Inactifs depuis 30 jours", () => c.total - c.active_30)+'</div>'+
+    '<p class="muted small" style="margin:0 0 12px">Actif : au moins un quiz terminé dans la période.</p>';
   if (ur.error) h += '<p class="muted small">Liste indisponible.</p>';
   else {
-    h += '<div style="border-top:1px solid var(--border)">'+(ur.data || []).map(u => '<div class="vrow" style="flex-wrap:wrap"><span class="t" style="flex-basis:170px">'+esc(u.email)+'</span><span class="muted small">'+esc(u.role === "admin" ? "administrateur" : "utilisateur")+(u.user_id in DN ? ' · <span data-n>'+DN[u.user_id]+'</span>'+(u.role === "admin" ? ' appareil'+(DN[u.user_id] > 1 ? 's' : '') : ' / 5 appareils') : '')+'</span>'+(u.role !== "admin" && DN[u.user_id] ? '<button class="small" data-free="'+esc(u.user_id)+'">Débloquer</button>' : '')+'</div>').join("")+'</div>';
+    h += '<div style="border-top:1px solid var(--border)">'+(ur.data || []).slice().sort(byUser).map(u => '<div class="vrow" style="flex-wrap:wrap"><span class="t" style="flex-basis:170px">'+esc(u.email)+'</span><span class="muted small">'+esc(u.role === "admin" ? "administrateur" : "utilisateur")+(u.user_id in DN ? ' · <span data-n>'+DN[u.user_id]+'</span>'+(u.role === "admin" ? ' appareil'+(DN[u.user_id] > 1 ? 's' : '') : ' / 5 appareils') : '')+'</span>'+(u.role !== "admin" && DN[u.user_id] ? '<button class="small" data-free="'+esc(u.user_id)+'">Débloquer</button>' : '')+'</div>').join("")+'</div>';
     h += '<p class="muted small">Les nouveaux utilisateurs arrivent par les demandes d\'accès ci-dessus. Invitation manuelle possible : tableau de bord Supabase, Authentication, Users.</p>';
   }
+  h += '</div>';
   root.innerHTML = h;
   root.querySelectorAll("[data-free]").forEach(b => { b.onclick = async () => {
     b.disabled = true;
@@ -610,6 +627,8 @@ async function screenAdmin(){
     b.closest(".vrow").querySelector("[data-n]").textContent = "0"; b.textContent = "Débloqué";
   }; });
   bindReqRows();
+  ["u", "v"].forEach(k => { $("t"+k).onclick = () => { admMsg("", true); admTab(k); try{ history.replaceState(null, "", location.pathname + (k === "v" ? "#verbes" : "#administration")); }catch(e){} }; });
+  admTab(tab === "v" ? "v" : "u");
   $("bk").onclick = () => nav("");
   bindCounters("n");
   $("na").onclick = adminAdd;
@@ -619,7 +638,7 @@ async function screenAdmin(){
 }
 function renderVerbList(){
   const q = norm($("fl").value || "");
-  const list = AV.filter(v => !q || frs(v).concat(v.es, v.fr_hint || "", v.es_hint || "").some(x => norm(x).indexOf(q) > -1));
+  const list = AV.filter(v => !q || frs(v).concat(v.es, v.fr_hint || "", v.es_hint || "").some(x => norm(x).indexOf(q) > -1)).sort(byVerb);
   $("vl").innerHTML = '<div style="border-top:1px solid var(--border)">'+list.map(v =>
     '<div class="vrow'+(v.active ? '' : ' off')+'" data-id="'+v.id+'"><span class="id">'+v.id+'</span><span class="t"><b>'+esc(frs(v).join(" / "))+'</b>'+hintTag(v.fr_hint)+' → '+esc(v.es.join(" / "))+hintTag(v.es_hint)+' <span class="muted small">· '+(v.difficulty === 2 ? "difficile" : "facile")+'</span>'+(v.active ? '' : ' <span class="muted small">(désactivé)</span>')+'</span>'+
     '<span class="act"><button class="small" data-a="e">Modifier</button> <button class="small" data-a="t">'+(v.active ? "Désactiver" : "Activer")+'</button></span></div>').join("")+'</div>';
